@@ -152,7 +152,7 @@ fun <T> Choice(label: String, value: String, options: List<Pair<T, String>>, mod
 }
 
 @Composable
-fun ErrorText(message: String) = Text(message, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+fun ErrorText(message: String) = Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
 fun DeleteButton(label: String, question: String, onDelete: () -> Unit) {

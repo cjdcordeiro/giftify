@@ -29,4 +29,4 @@ The look is described in [docs/design.md](docs/design.md).
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE). Bundled: Bricolage Grotesque (SIL OFL 1.1), jsoup (MIT), AndroidX and Kotlin (Apache 2.0).
+[PolyForm Noncommercial 1.0.0](LICENSE). Bundled: Bricolage Grotesque and the name in Parisienne (SIL OFL 1.1), jsoup (MIT), AndroidX and Kotlin (Apache 2.0).

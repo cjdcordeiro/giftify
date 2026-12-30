@@ -1,4 +1,4 @@
 <resources>
-    <color name="ribbon">#D3224A</color>
+    <color name="midnight">#1E2148</color>
     <style name="Theme.Lacinho" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>
