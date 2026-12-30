@@ -84,9 +84,9 @@ fun BackupScreen(back: () -> Unit) {
     }
 }
 
-/** Android has no public shortcut to its backup page, so try the one most phones have, then plain settings. */
+/** Android has no public shortcut to its backup page, so try the one in Google Play services, then plain settings. */
 fun openBackupSettings(context: Context) {
-    for (action in listOf("android.settings.BACKUP_AND_RESET_SETTINGS", Settings.ACTION_SETTINGS)) {
+    for (action in listOf("com.google.android.gms.backup.ACTION_BACKUP_SETTINGS", Settings.ACTION_SETTINGS)) {
         if (runCatching { context.startActivity(Intent(action)) }.isSuccess) return
     }
 }

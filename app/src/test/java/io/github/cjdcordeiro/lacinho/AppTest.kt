@@ -221,7 +221,7 @@ class AppTest {
             ui.onNodeWithContentDescription("Backup").performClick()
             it.screenshot("backup")
             tap("Open backup settings")
-            assertEquals("android.settings.BACKUP_AND_RESET_SETTINGS", shadowOf(app).nextStartedActivity.action)
+            assertEquals("com.google.android.gms.backup.ACTION_BACKUP_SETTINGS", shadowOf(app).nextStartedActivity.action)
         }
     }
 
