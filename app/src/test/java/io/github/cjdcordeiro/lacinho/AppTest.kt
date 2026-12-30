@@ -202,13 +202,14 @@ class AppTest {
 
     @Test fun reminderOpensThePerson() {
         Store.update { Data(listOf(ana), listOf(lamp)) }
-        val notifications = shadowOf(app.getSystemService(NotificationManager::class.java))
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val notifications = shadowOf(manager)
         ReminderReceiver().onReceive(app, Intent())
         val posted = notifications.allNotifications.single()
         assertEquals("Ana: Birthday in 3 days", posted.extras.getString("android.title"))
         assertEquals("1 gift idea", posted.extras.getString("android.text"))
 
-        notifications.cancelAll()
+        manager.cancelAll()
         ReminderReceiver().onReceive(app, Intent())
         assertTrue("Told twice", notifications.allNotifications.isEmpty())
 

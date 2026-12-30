@@ -57,8 +57,8 @@ private fun objects(json: Any?): Sequence<JSONObject> = when (json) {
 }
 
 /** schema.org fields can be a value, a list of values, or an object holding the URL. */
-private fun JSONObject.text(key: String): String? = when (val v = opt(key)) {
-    null, JSONObject.NULL -> null
+private fun JSONObject.text(key: String): String? = when (val v = opt(key).takeIf { it != JSONObject.NULL }) {
+    null -> null
     is JSONArray -> v.optJSONObject(0)?.text("url") ?: v.optString(0)
     is JSONObject -> v.text("url")
     else -> v.toString()
