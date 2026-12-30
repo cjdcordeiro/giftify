@@ -245,7 +245,7 @@ private fun AddButton(open: (Route) -> Unit) {
 /** The first thing anyone sees: the ribbon comes up from the bottom of the page and writes the name. */
 @Composable
 private fun Welcome(open: (Route) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(headerColor())) {
-    val logo = 176.dp
+    val logo = 180.dp
     val band = logo * 0.1f
     val ribbon = 56.dp // to the middle of it
     val start = maxOf(72.dp, maxHeight * 0.16f)
