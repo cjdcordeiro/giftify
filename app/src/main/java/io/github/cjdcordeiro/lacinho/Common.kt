@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,14 +32,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,9 +53,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
@@ -120,19 +130,36 @@ fun PageBar(onBack: () -> Unit, actions: @Composable () -> Unit = {}) =
         Row { actions() }
     }
 
+/** A field whose value is picked from a menu. */
+@Composable
+fun <T> Choice(label: String, value: String, options: List<Pair<T, String>>, modifier: Modifier = Modifier, onChoose: (T) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        OutlinedTextField(value, {}, Modifier.fillMaxWidth().clearAndSetSemantics {}, readOnly = true, label = { Text(label) }, singleLine = true)
+        // The field would only take focus, so this layer takes the tap and speaks for it.
+        Box(
+            Modifier.matchParentSize().clickable(role = Role.DropdownList) { open = true }
+                .semantics { contentDescription = label; stateDescription = value },
+        )
+        DropdownMenu(open, { open = false }) {
+            options.forEach { (option, text) -> DropdownMenuItem({ Text(text) }, { open = false; onChoose(option) }) }
+        }
+    }
+}
+
 @Composable
 fun ErrorText(message: String) = Text(message, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
 fun DeleteButton(label: String, question: String, onDelete: () -> Unit) {
-    val asking = remember { androidx.compose.runtime.mutableStateOf(false) }
-    TextButton({ asking.value = true }) { Text(label) }
-    if (asking.value) AlertDialog(
-        onDismissRequest = { asking.value = false },
+    var asking by remember { mutableStateOf(false) }
+    TextButton({ asking = true }) { Text(label) }
+    if (asking) AlertDialog(
+        onDismissRequest = { asking = false },
         title = { Text(question) },
         text = { Text("This can't be undone.") },
-        confirmButton = { TextButton({ asking.value = false; onDelete() }) { Text("Delete") } },
-        dismissButton = { TextButton({ asking.value = false }) { Text("Keep") } },
+        confirmButton = { TextButton({ asking = false; onDelete() }) { Text("Delete") } },
+        dismissButton = { TextButton({ asking = false }) { Text("Keep") } },
     )
 }
 

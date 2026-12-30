@@ -15,10 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -165,7 +161,6 @@ fun PersonForm(id: String?, back: () -> Unit) {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DateFields(draft: Draft, showProblem: Boolean, onChange: (Draft) -> Unit, onRemove: () -> Unit) = Column(
     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -185,16 +180,9 @@ private fun DateFields(draft: Draft, showProblem: Boolean, onChange: (Draft) -> 
             draft.day, { onChange(draft.copy(day = it.filter(Char::isDigit).take(2))) }, Modifier.width(76.dp),
             label = { Text("Day") }, singleLine = true, keyboardOptions = number,
         )
-        var open by remember { mutableStateOf(false) }
-        ExposedDropdownMenuBox(open, { open = it }, Modifier.weight(1f)) {
-            OutlinedTextField(
-                draft.month?.let(::monthName).orEmpty(), {}, Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-                readOnly = true, label = { Text("Month") }, singleLine = true,
-            )
-            ExposedDropdownMenu(open, { open = false }) {
-                (1..12).forEach { m -> DropdownMenuItem({ Text(monthName(m)) }, { open = false; onChange(draft.copy(month = m)) }) }
-            }
-        }
+        Choice(
+            "Month", draft.month?.let(::monthName).orEmpty(), (1..12).map { it to monthName(it) }, Modifier.weight(1f),
+        ) { onChange(draft.copy(month = it)) }
         if (draft.occasion == Occasion.BIRTHDAY) OutlinedTextField(
             draft.year, { onChange(draft.copy(year = it.filter(Char::isDigit).take(4))) }, Modifier.width(112.dp),
             label = { Text("Year") }, placeholder = { Text("Optional") }, singleLine = true, keyboardOptions = number,

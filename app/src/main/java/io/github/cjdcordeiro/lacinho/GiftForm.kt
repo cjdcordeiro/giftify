@@ -4,10 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -28,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
     val existing = remember { Store.data.gifts.find { it.id == route.id } }
@@ -111,18 +106,10 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
             price, { price = it; typedPrice = it.isNotBlank() }, Modifier.fillMaxWidth(),
             label = { Text("Price (optional)") }, singleLine = true,
         )
-        var open by remember { mutableStateOf(false) }
-        ExposedDropdownMenuBox(open, { open = it }) {
-            OutlinedTextField(
-                Store.data.person(personId)?.name ?: NOBODY, {},
-                Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-                readOnly = true, label = { Text("Who is it for?") }, singleLine = true,
-            )
-            ExposedDropdownMenu(open, { open = false }) {
-                DropdownMenuItem({ Text(NOBODY) }, { personId = null; open = false })
-                Store.data.people.forEach { p -> DropdownMenuItem({ Text(p.name) }, { personId = p.id; open = false }) }
-            }
-        }
+        Choice(
+            "Who is it for?", Store.data.person(personId)?.name ?: NOBODY,
+            listOf(null to NOBODY) + Store.data.people.map { it.id to it.name }, Modifier.fillMaxWidth(),
+        ) { personId = it }
         if (Store.data.people.isEmpty()) Text(
             "You can save this now and choose someone after you've added them.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
