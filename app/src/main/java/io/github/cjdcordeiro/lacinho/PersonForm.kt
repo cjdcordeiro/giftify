@@ -126,6 +126,14 @@ fun PersonForm(id: String?, back: () -> Unit) {
         )
         Text("When do you give them gifts?", style = MaterialTheme.typography.titleLarge)
         if (showProblems && drafts.isEmpty()) ErrorText("Choose at least one celebration")
+        // Above the choices, so picking "Birthday" visibly asks for the day.
+        drafts.forEachIndexed { i, draft ->
+            if (draft.occasion.asksDate) DateFields(
+                draft, showProblems,
+                onChange = { new -> drafts = ArrayList(drafts.mapIndexed { j, d -> if (j == i) new else d }) },
+                onRemove = { drafts = ArrayList(drafts.filterIndexed { j, _ -> j != i }) },
+            )
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Occasion.entries.forEach { occasion ->
                 val chosen = drafts.any { it.occasion == occasion }
@@ -138,13 +146,6 @@ fun PersonForm(id: String?, back: () -> Unit) {
                     label = { Text(occasion.label) },
                 )
             }
-        }
-        drafts.forEachIndexed { i, draft ->
-            if (draft.occasion.asksDate) DateFields(
-                draft, showProblems,
-                onChange = { new -> drafts = ArrayList(drafts.mapIndexed { j, d -> if (j == i) new else d }) },
-                onRemove = { drafts = ArrayList(drafts.filterIndexed { j, _ -> j != i }) },
-            )
         }
         if (existing != null) DeleteButton("Delete person", "Delete ${existing.name} and their gift ideas?") {
             Store.update { withoutPerson(existing.id) }

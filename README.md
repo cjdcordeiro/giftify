@@ -6,6 +6,7 @@ An Android app that remembers who you give gifts to, when, and what they'd like.
 - Gift ideas saved by name, by link, or by sharing a web page to the app, which reads the name, picture and price.
 - Tapping a gift searches shops for it.
 - Reminders 14 days before, 3 days before, and on the day, at about 9:00.
+- Mother's Day and Father's Day follow the phone's region setting.
 - No account and no server. The app only goes online to read the pages you save.
 
 ## Your data

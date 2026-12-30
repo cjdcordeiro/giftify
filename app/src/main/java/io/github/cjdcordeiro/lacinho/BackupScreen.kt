@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -54,7 +55,7 @@ fun BackupScreen(back: () -> Unit) {
                 Store.update { merge(loaded) }
                 loaded
             }.fold(
-                { "Loaded ${it.people.size} people and ${ideasSaved(it.gifts.size).lowercase()}" },
+                { "Loaded ${if (it.people.size == 1) "1 person" else "${it.people.size} people"} and ${ideasSaved(it.gifts.size).lowercase()}" },
                 { "No bookmarks found in that file" },
             ),
         )
@@ -76,8 +77,9 @@ fun BackupScreen(back: () -> Unit) {
                     "Loading a file adds to your list and removes nothing.",
                 style = MaterialTheme.typography.bodyLarge,
             )
-            OutlinedButton({ saveCopy.launch("lacinho.html") }, Modifier.fillMaxWidth()) { Text("Save a copy", Modifier.padding(vertical = 6.dp)) }
-            OutlinedButton({ loadCopy.launch(arrayOf("text/html", "application/octet-stream")) }, Modifier.fillMaxWidth()) { Text("Load a copy", Modifier.padding(vertical = 6.dp)) }
+            val buttonColors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+            OutlinedButton({ saveCopy.launch("lacinho.html") }, Modifier.fillMaxWidth(), colors = buttonColors) { Text("Save a copy", Modifier.padding(vertical = 6.dp)) }
+            OutlinedButton({ loadCopy.launch(arrayOf("text/html", "application/octet-stream")) }, Modifier.fillMaxWidth(), colors = buttonColors) { Text("Load a copy", Modifier.padding(vertical = 6.dp)) }
         }
     }
 }

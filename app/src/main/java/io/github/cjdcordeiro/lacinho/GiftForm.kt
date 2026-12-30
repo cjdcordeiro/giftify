@@ -60,6 +60,7 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
+            image = null // it belonged to the previous link
             readFailed = true
         }
         readLink = url

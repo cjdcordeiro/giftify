@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,8 +48,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 
-private val DATE_WIDTH = 60.dp
-private val RIBBON_WIDTH = 44.dp
+private val DATE_WIDTH = 64.dp
+private val RIBBON_WIDTH = 60.dp
 
 @Composable
 fun TimelineScreen(open: (Route) -> Unit) {
@@ -179,7 +178,7 @@ private fun Ribbon(first: Boolean, last: Boolean) {
         }
         if (first) Icon(
             painterResource(R.drawable.ic_bow), null,
-            Modifier.align(Alignment.TopCenter).offset(y = 12.dp).requiredSize(52.dp), tint = color,
+            Modifier.align(Alignment.TopCenter).offset(y = 12.dp).size(52.dp), tint = color,
         )
     }
 }
