@@ -113,4 +113,23 @@ class ModelTest {
         val left = Data(people, listOf(Gift(personIds = setOf("a"), name = "Only a"), Gift(personIds = setOf("a", "b"), name = "Both"))).withoutPerson("a")
         assertEquals(listOf("Both" to setOf("b")), left.gifts.map { it.name to it.personIds })
     }
+
+    @Test fun boughtGiftsCountUntilTheyreGiven() {
+        val ana = Person("a", "Ana", listOf(Celebration(BIRTHDAY, MonthDay.of(5, 12))))
+        fun gift(day: String?) = Gift(personIds = setOf("a"), name = "$day", boughtOn = if (day == null) emptyMap() else mapOf("a" to LocalDate.parse(day)))
+        fun summary(on: String, vararg days: String?) = Data(listOf(ana), days.map(::gift)).giftSummary(ana, LocalDate.parse(on))
+        assertEquals("No gift ideas yet", summary("2027-05-01"))
+        assertEquals("1 gift bought, 1 gift idea", summary("2027-05-01", "2027-04-20", null))
+        assertEquals("2 gifts bought", summary("2027-05-12", "2027-04-20", "2027-05-12"))
+        assertEquals("1 gift idea", summary("2027-05-13", "2027-04-20", null))
+        assertEquals("No gift ideas yet", summary("2028-05-01", "2027-04-20"))
+    }
+
+    @Test fun boughtFollowsThePersonInAMerge() {
+        val day = LocalDate.of(2027, 1, 1)
+        val merged = Data(listOf(Person("a", "Ana", emptyList())))
+            .merge(Data(listOf(Person("x", "Ana", emptyList())), listOf(Gift(personIds = setOf("x"), name = "Book", boughtOn = mapOf("x" to day)))))
+        assertEquals(mapOf("a" to day), merged.gifts.single().boughtOn)
+        assertTrue(merged.withoutPerson("a").gifts.isEmpty())
+    }
 }

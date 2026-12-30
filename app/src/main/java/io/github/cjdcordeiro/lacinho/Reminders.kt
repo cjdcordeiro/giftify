@@ -65,7 +65,7 @@ private fun notify(context: Context, u: Upcoming, today: LocalDate) {
         Notification.Builder(context, "celebrations")
             .setSmallIcon(R.drawable.ic_loop)
             .setContentTitle("${u.person.name}: ${u.celebration.label} ${countdown(today, u.date)}")
-            .setContentText(if (Lock.enabled) null else ideasSaved(Store.data.giftsFor(u.person.id).size))
+            .setContentText(if (Lock.enabled) null else Store.data.giftSummary(u.person, today))
             .setContentIntent(PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setAutoCancel(true)
             .build(),

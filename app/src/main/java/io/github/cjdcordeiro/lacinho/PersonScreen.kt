@@ -19,15 +19,22 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,14 +98,29 @@ fun PersonScreen(id: String?, open: (Route) -> Unit, back: () -> Unit) {
                 SectionTitle("Gift ideas")
                 Text(
                     if (gifts.isEmpty()) "Nothing saved yet. Add an idea here, or share a product page from your browser to Lacinho."
-                    else "Tap a gift to find it in shops.",
+                    else if (id == null) "Tap a gift to find it in shops."
+                    else "Tap a gift to find it in shops. Swipe it when it's bought.",
                     Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            items(gifts, key = { it.id }) { gift ->
-                val others = data.people.filter { it.id != id && it.id in gift.personIds }.joinToString { it.name }
-                GiftRow(gift, others, { openWeb(context, searchUrl(gift.name)) }, { openWeb(context, gift.url!!) }) { open(Route.GiftForm(id = gift.id)) }
+            // Ideas first, then what's bought for this person. Swiping moves a gift between the two.
+            val (bought, ideas) = gifts.partition { id in it.boughtOn }
+            for (group in listOf(ideas, bought)) {
+                if (group.isNotEmpty() && group === bought) item { SectionTitle("Bought") }
+                items(group, key = { it.id }) { gift ->
+                    val others = data.people.filter { it.id != id && it.id in gift.personIds }.joinToString { it.name }
+                    val row = @Composable { modifier: Modifier ->
+                        GiftRow(gift, others, gift.boughtOn[id], { openWeb(context, searchUrl(gift.name)) }, { openWeb(context, gift.url!!) }, modifier) {
+                            open(Route.GiftForm(id = gift.id))
+                        }
+                    }
+                    if (id == null) row(Modifier) else Swipeable(isBought = group === bought, Modifier.animateItem(), row) {
+                        Store.update {
+                            withGift(gift.copy(boughtOn = if (id in gift.boughtOn) gift.boughtOn - id else gift.boughtOn + (id to today)))
+                        }
+                    }
+                }
             }
         }
     }
@@ -111,9 +133,35 @@ private fun SectionTitle(text: String) = Text(
     style = MaterialTheme.typography.titleLarge,
 )
 
+/** Swiping either way marks a gift as bought, or takes that back. Screen readers get the same as an action. */
 @Composable
-private fun GiftRow(gift: Gift, others: String, onSearch: () -> Unit, onOpenLink: () -> Unit, onEdit: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clickable(onClickLabel = "Search shops", onClick = onSearch).padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+private fun Swipeable(isBought: Boolean, modifier: Modifier, row: @Composable (Modifier) -> Unit, onSwipe: () -> Unit) = key(isBought) {
+    val state = rememberSwipeToDismissBoxState()
+    SwipeToDismissBox(
+        state,
+        backgroundContent = {
+            Row(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 24.dp).clearAndSetSemantics {},
+                if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) Arrangement.End else Arrangement.Start, Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(if (isBought) R.drawable.ic_close else R.drawable.ic_check), null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                Text(if (isBought) "Not bought" else "Bought", Modifier.padding(start = 8.dp), MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.titleMedium)
+            }
+        },
+        modifier,
+        onDismiss = { onSwipe() },
+    ) {
+        val action = CustomAccessibilityAction(if (isBought) "Mark as not bought" else "Mark as bought") { onSwipe(); true }
+        row(Modifier.background(MaterialTheme.colorScheme.background).semantics { customActions = listOf(action) })
+    }
+}
+
+@Composable
+private fun GiftRow(
+    gift: Gift, others: String, boughtOn: LocalDate?,
+    onSearch: () -> Unit, onOpenLink: () -> Unit, modifier: Modifier, onEdit: () -> Unit,
+) = Row(
+    modifier.fillMaxWidth().clickable(onClickLabel = "Search shops", onClick = onSearch).padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     GiftPicture(gift.image)
@@ -121,6 +169,7 @@ private fun GiftRow(gift: Gift, others: String, onSearch: () -> Unit, onOpenLink
         Text(gift.name, style = MaterialTheme.typography.titleMedium)
         gift.price?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.secondary) }
         gift.url?.let { Text(it.toUri().host.orEmpty().removePrefix("www."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (boughtOn != null) Text("Bought ${boughtOn.format("d MMM yyyy")}", style = MaterialTheme.typography.bodyMedium)
         if (others.isNotEmpty()) Text("Also for $others", maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
     }
     if (gift.url != null) IconAction(R.drawable.ic_open, "Open saved page for ${gift.name}", onOpenLink)

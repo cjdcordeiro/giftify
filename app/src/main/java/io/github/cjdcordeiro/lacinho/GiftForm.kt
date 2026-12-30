@@ -76,7 +76,10 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
         showProblems = true
         if (name.isBlank() || (link.isNotBlank() && url == null)) return
         val people = personIds.filterTo(mutableSetOf()) { Store.data.person(it) != null }
-        val gift = Gift(existing?.id ?: newId(), people, name.trim(), url, price.trim().ifEmpty { null }, image.takeIf { url != null })
+        val gift = Gift(
+            existing?.id ?: newId(), people, name.trim(), url, price.trim().ifEmpty { null }, image.takeIf { url != null },
+            existing?.boughtOn.orEmpty().filterKeys { it in people },
+        )
         Store.update { withGift(gift) }
         back()
     }

@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.LocalDate
 import java.time.MonthDay
 
 @RunWith(RobolectricTestRunner::class)
@@ -25,7 +26,7 @@ class BookmarksTest {
         listOf(
             Gift(personIds = setOf(ana.id), name = "Lamp & shade", url = "https://shop.example/l?a=1&b=2", price = "24.90 EUR", image = "data:image/webp;base64,BBBB"),
             Gift(personIds = setOf(ana.id), name = "Pottery class"),
-            Gift(personIds = setOf(ana.id, rui.id), name = "Theatre tickets", price = "60 EUR", image = "data:image/webp;base64,CCCC"),
+            Gift(personIds = setOf(ana.id, rui.id), name = "Theatre tickets", price = "60 EUR", image = "data:image/webp;base64,CCCC", boughtOn = mapOf(rui.id to LocalDate.of(2026, 12, 30))),
             Gift(personIds = emptySet(), name = "Board game"),
         ),
     )
@@ -104,6 +105,11 @@ class BookmarksTest {
             Celebration(Occasion.OTHER, MonthDay.of(6, 24), name = "Name day"),
         ),
         parseBookmarks("""<H3 DATA-CELEBRATIONS="THREE_KINGS,,,;NAME_DAY,--06-24,,">Ana</H3>""").people.single().celebrations,
+    )
+
+    @Test fun impossibleBuyingDatesAreIgnored() = assertEquals(
+        emptyMap<String, LocalDate>(),
+        parseBookmarks("""<H3 DATA-CELEBRATIONS="">Ana</H3><DL><A HREF="https://shop.example" DATA-BOUGHT="+999999999-12-31">Mug</A></DL>""").gifts.single().boughtOn,
     )
 
     @Test fun tooMuchIsRefused() {

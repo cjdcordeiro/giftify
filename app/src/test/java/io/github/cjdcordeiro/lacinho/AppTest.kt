@@ -20,6 +20,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -159,6 +162,31 @@ class AppTest {
         val gift = Store.data.gifts.single()
         assertEquals(listOf(gift), Store.data.giftsFor("rui"))
         assertEquals(listOf(gift), Store.data.giftsFor("ana"))
+    }
+
+    @Test fun swipingMarksAGiftAsBoughtForThatPerson() {
+        Store.update { Data(listOf(ana, rui), listOf(lamp.copy(personIds = setOf("ana", "rui")), Gift(personIds = setOf("ana"), name = "Pottery class"))) }
+        launch().use {
+            ui.onNodeWithText("Birthday, turns", substring = true).performClick()
+            ui.onNodeWithText("Reading lamp").performTouchInput { swipeRight() }
+            ui.onNodeWithText("Bought", substring = false).assertIsDisplayed()
+            it.screenshot("person-bought")
+            assertEquals(mapOf("ana" to LocalDate.now()), Store.data.gifts[0].boughtOn)
+
+            // Editing it doesn't forget that.
+            ui.onNodeWithContentDescription("Edit Reading lamp").performClick()
+            tap("Save gift")
+            assertEquals(mapOf("ana" to LocalDate.now()), Store.data.gifts[0].boughtOn)
+            ui.onNodeWithContentDescription("Back").performClick()
+            ui.onNodeWithText("In 3 days, 1 gift bought, 1 gift idea").assertIsDisplayed()
+
+            ui.onNodeWithText("Birthday, turns", substring = true).performClick()
+            ui.onNodeWithText("Reading lamp").performTouchInput { swipeLeft() }
+            ui.waitForIdle()
+            assertTrue(Store.data.gifts[0].boughtOn.isEmpty())
+            ui.onNodeWithText("Reading lamp").assertIsDisplayed()
+            ui.onNodeWithText("Bought").assertDoesNotExist()
+        }
     }
 
     @Test fun sharedPageBecomesAGift() {

@@ -5,6 +5,7 @@ An Android app that remembers who you give gifts to, when, and what they'd like.
 - A timeline of upcoming celebrations, soonest first.
 - Gift ideas saved by name, by link, or by sharing a web page to the app, which reads the name, picture and price.
 - Tapping a gift searches shops for it.
+- One gift can be for several people. Swiping it on someone's page marks it as bought for them.
 - Reminders 14 days before, 3 days before, and on the day, at about 9:00.
 - Mother's Day and Father's Day follow the phone's region setting.
 - **Settings > Lock the app** asks for the phone's own screen lock (fingerprint, face or PIN) every time the app opens, hides the list from recent apps and screenshots, and leaves gift counts out of reminders. It isn't part of the backup, so turn it on again on a new phone. A copy you save as a file isn't locked.
@@ -12,7 +13,7 @@ An Android app that remembers who you give gifts to, when, and what they'd like.
 
 ## Your data
 
-Everything is in one file, `lacinho.html`, in the Netscape bookmark format that browsers import: a folder for each person, a bookmark for each gift. A gift for several people is in each of their folders. Dates, prices and small photos are extra attributes that browsers ignore.
+Everything is in one file, `lacinho.html`, in the Netscape bookmark format that browsers import: a folder for each person, a bookmark for each gift. A gift for several people is in each of their folders. Dates, prices, small photos and what's bought are extra attributes that browsers ignore.
 
 Android includes that file in the phone's Google backup and restores it when you install the app again or set up a new phone. On Android 9 and later that backup is encrypted with the phone's screen lock, so set one if you want nobody else, Google included, to be able to read the list. To move it yourself, use **Settings > Save a copy** and **Load a copy**. If a browser imports the file and exports it again, people and gifts survive but dates, prices and photos of people don't.
 

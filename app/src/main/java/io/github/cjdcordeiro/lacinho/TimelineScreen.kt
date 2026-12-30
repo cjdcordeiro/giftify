@@ -151,7 +151,7 @@ private fun Day(
     Column(Modifier.weight(1f).padding(top = if (first) 12.dp else 4.dp, bottom = if (last) 24.dp else 12.dp)) {
         people.forEach { u ->
             val occasion = u.celebration.label + (u.turning?.let { ", turns $it" } ?: "")
-            val ideas = ideasSaved(Store.data.giftsFor(u.person.id).size)
+            val ideas = Store.data.giftSummary(u.person, today)
             Entry(u.person.name, occasion, "${countdown(today, u.date).replaceFirstChar(Char::uppercase)}, ${ideas.lowercase()}", u.person.photo, next) {
                 open(Route.Person(u.person.id))
             }

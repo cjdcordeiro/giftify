@@ -7,6 +7,7 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.time.LocalDate
 import java.time.MonthDay
 import java.time.Year
 
@@ -57,17 +58,17 @@ fun Data.toBookmarks(): String = buildString {
         val celebrations = p.celebrations.joinToString(";", transform = ::encode)
         appendLine("""<DT><H3${attr("DATA-ID", p.id)}${attr("DATA-CELEBRATIONS", celebrations)}${attr("DATA-PHOTO", p.photo)}>${escape(p.name)}</H3>""")
         appendLine("<DL><p>")
-        giftsFor(p.id).forEach { appendLine(bookmark(it, first = it.id !in written)); written += it.id }
+        giftsFor(p.id).forEach { appendLine(bookmark(it, p.id, first = it.id !in written)); written += it.id }
         appendLine("</DL><p>")
     }
-    giftsFor(null).forEach { appendLine(bookmark(it, first = true)) }
+    giftsFor(null).forEach { appendLine(bookmark(it, null, first = true)) }
     appendLine("</DL><p>")
 }
 
 /** A gift for several people is in each of their folders. DATA-SHARED says it's one gift, and only the first has the picture. */
-private fun bookmark(g: Gift, first: Boolean) =
+private fun bookmark(g: Gift, personId: String?, first: Boolean) =
     "<DT><A${attr("HREF", g.url ?: searchUrl(g.name))}${attr("DATA-SHARED", g.id.takeIf { g.personIds.size > 1 })}" +
-        "${attr("DATA-PRICE", g.price)}${attr("ICON", g.image.takeIf { first })}>${escape(g.name)}</A>"
+        "${attr("DATA-BOUGHT", g.boughtOn[personId]?.toString())}${attr("DATA-PRICE", g.price)}${attr("ICON", g.image.takeIf { first })}>${escape(g.name)}</A>"
 
 private fun escape(s: String) =
     s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
@@ -107,8 +108,10 @@ fun parseBookmarks(html: String): Data {
     val shared = mutableMapOf<String, Int>() // where in gifts
     fun addGifts(personId: String?, elements: List<Element>?) = elements.orEmpty().forEach { a ->
         val sharedId = a.attr("data-shared")
+        val bought = runCatching { LocalDate.parse(a.attr("data-bought")) }.getOrNull()?.takeIf { it.year in 2000..Year.now().value + 1 }
+        val boughtOn = if (bought != null && personId != null) mapOf(personId to bought) else emptyMap()
         shared[sharedId]?.let { i ->
-            gifts[i] = gifts[i].copy(personIds = gifts[i].personIds + listOfNotNull(personId))
+            gifts[i] = gifts[i].copy(personIds = gifts[i].personIds + listOfNotNull(personId), boughtOn = gifts[i].boughtOn + boughtOn)
             return@forEach
         }
         if (sharedId.isNotEmpty()) shared[sharedId] = gifts.size
@@ -116,6 +119,7 @@ fun parseBookmarks(html: String): Data {
         val name = a.text().ifBlank { url }.take(MAX_TEXT)
         gifts += Gift(
             personIds = setOfNotNull(personId),
+            boughtOn = boughtOn,
             name = name,
             url = url.takeIf { isWebUrl(it) && !it.startsWith(SEARCH) },
             price = a.attr("data-price").take(MAX_TEXT).ifEmpty { null },

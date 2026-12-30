@@ -34,6 +34,7 @@ data class Gift(
     val url: String? = null,
     val price: String? = null,
     val image: String? = null, // a small image as a data: URI
+    val boughtOn: Map<String, LocalDate> = emptyMap(), // by person, since a shared gift can be bought for one of them
 )
 
 /** Days when gifts are common. Any other day is OTHER, with a name. [asksDate] marks the occasions whose day only the user knows. */
@@ -188,8 +189,18 @@ data class Data(val people: List<Person> = emptyList(), val gifts: List<Gift> = 
     /** Also drops the gifts that were only for them. */
     fun withoutPerson(id: String) = Data(
         people.filter { it.id != id },
-        gifts.filter { it.personIds != setOf(id) }.map { it.copy(personIds = it.personIds - id) },
+        gifts.filter { it.personIds != setOf(id) }.map { it.copy(personIds = it.personIds - id, boughtOn = it.boughtOn - id) },
     )
+
+    /** What's ready and what's left to choose from. A gift bought before their last celebration was given then, so it isn't counted. */
+    fun giftSummary(p: Person, today: LocalDate): String {
+        val (bought, ideas) = giftsFor(p.id).partition { p.id in it.boughtOn }
+        val dates = bought.map { it.boughtOn.getValue(p.id) }.filter { it > today.minusYears(1) }
+        val given = dates.toSet().filter { day -> p.celebrations.any { c -> c.next(day)?.let { it < today } == true } }
+        val ready = dates.count { it !in given }
+        val readyText = if (ready == 1) "1 gift bought" else "$ready gifts bought"
+        return if (ready == 0) ideasSaved(ideas.size) else if (ideas.isEmpty()) readyText else "$readyText, ${ideasSaved(ideas.size).lowercase()}"
+    }
 
     fun withoutGift(id: String) = copy(gifts = gifts.filter { it.id != id })
 
@@ -211,11 +222,12 @@ data class Data(val people: List<Person> = emptyList(), val gifts: List<Gift> = 
             val same = result.gifts.filter { it.name == g.name && it.url == g.url }
             val wanted = g.personIds.mapNotNullTo(mutableSetOf()) { ids[it] }
             val missing = wanted - same.flatMap { it.personIds }.toSet()
+            val bought = g.boughtOn.mapKeys { ids[it.key] }.filterKeys { it in missing }.mapKeys { it.key!! }
             val shared = same.find { it.personIds.any(wanted::contains) }
             result = when {
                 missing.isEmpty() && (wanted.isNotEmpty() || same.any { it.personIds.isEmpty() }) -> result
-                shared != null -> result.withGift(shared.copy(personIds = shared.personIds + missing))
-                else -> result.copy(gifts = result.gifts + g.copy(personIds = missing))
+                shared != null -> result.withGift(shared.copy(personIds = shared.personIds + missing, boughtOn = shared.boughtOn + bought))
+                else -> result.copy(gifts = result.gifts + g.copy(personIds = missing, boughtOn = bought))
             }
         }
         return result
