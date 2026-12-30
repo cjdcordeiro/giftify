@@ -40,7 +40,7 @@ fun readCopy(input: InputStream): Data {
 }
 
 fun Data.checkSize() = apply {
-    if (people.size > 500 || gifts.size > 5_000 || people.any { it.celebrations.size > 50 }) throw TooBig()
+    if (people.size > 500 || gifts.sumOf { maxOf(1, it.personIds.size) } > 5_000 || people.any { it.celebrations.size > 50 }) throw TooBig()
 }
 
 /** Google's Shopping results for this gift. */
@@ -52,19 +52,22 @@ fun Data.toBookmarks(): String = buildString {
     appendLine("<TITLE>Lacinho</TITLE>")
     appendLine("<H1>Lacinho</H1>")
     appendLine("<DL><p>")
+    val written = mutableSetOf<String>()
     for (p in people) {
         val celebrations = p.celebrations.joinToString(";", transform = ::encode)
         appendLine("""<DT><H3${attr("DATA-ID", p.id)}${attr("DATA-CELEBRATIONS", celebrations)}${attr("DATA-PHOTO", p.photo)}>${escape(p.name)}</H3>""")
         appendLine("<DL><p>")
-        giftsFor(p.id).forEach { appendLine(bookmark(it)) }
+        giftsFor(p.id).forEach { appendLine(bookmark(it, first = it.id !in written)); written += it.id }
         appendLine("</DL><p>")
     }
-    giftsFor(null).forEach { appendLine(bookmark(it)) }
+    giftsFor(null).forEach { appendLine(bookmark(it, first = true)) }
     appendLine("</DL><p>")
 }
 
-private fun bookmark(g: Gift) =
-    """<DT><A${attr("HREF", g.url ?: searchUrl(g.name))}${attr("DATA-PRICE", g.price)}${attr("ICON", g.image)}>${escape(g.name)}</A>"""
+/** A gift for several people is in each of their folders. DATA-SHARED says it's one gift, and only the first has the picture. */
+private fun bookmark(g: Gift, first: Boolean) =
+    "<DT><A${attr("HREF", g.url ?: searchUrl(g.name))}${attr("DATA-SHARED", g.id.takeIf { g.personIds.size > 1 })}" +
+        "${attr("DATA-PRICE", g.price)}${attr("ICON", g.image.takeIf { first })}>${escape(g.name)}</A>"
 
 private fun escape(s: String) =
     s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
@@ -101,11 +104,18 @@ fun parseBookmarks(html: String): Data {
     val links = doc.select("a[href]").groupBy(::folderOf)
     val people = mutableListOf<Person>()
     val gifts = mutableListOf<Gift>()
+    val shared = mutableMapOf<String, Int>() // where in gifts
     fun addGifts(personId: String?, elements: List<Element>?) = elements.orEmpty().forEach { a ->
+        val sharedId = a.attr("data-shared")
+        shared[sharedId]?.let { i ->
+            gifts[i] = gifts[i].copy(personIds = gifts[i].personIds + listOfNotNull(personId))
+            return@forEach
+        }
+        if (sharedId.isNotEmpty()) shared[sharedId] = gifts.size
         val url = a.attr("href")
         val name = a.text().ifBlank { url }.take(MAX_TEXT)
         gifts += Gift(
-            personId = personId,
+            personIds = setOfNotNull(personId),
             name = name,
             url = url.takeIf { isWebUrl(it) && !it.startsWith(SEARCH) },
             price = a.attr("data-price").take(MAX_TEXT).ifEmpty { null },

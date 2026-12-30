@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import java.time.LocalDate
@@ -96,7 +97,8 @@ fun PersonScreen(id: String?, open: (Route) -> Unit, back: () -> Unit) {
                 )
             }
             items(gifts, key = { it.id }) { gift ->
-                GiftRow(gift, { openWeb(context, searchUrl(gift.name)) }, { openWeb(context, gift.url!!) }) { open(Route.GiftForm(id = gift.id)) }
+                val others = data.people.filter { it.id != id && it.id in gift.personIds }.joinToString { it.name }
+                GiftRow(gift, others, { openWeb(context, searchUrl(gift.name)) }, { openWeb(context, gift.url!!) }) { open(Route.GiftForm(id = gift.id)) }
             }
         }
     }
@@ -110,7 +112,7 @@ private fun SectionTitle(text: String) = Text(
 )
 
 @Composable
-private fun GiftRow(gift: Gift, onSearch: () -> Unit, onOpenLink: () -> Unit, onEdit: () -> Unit) = Row(
+private fun GiftRow(gift: Gift, others: String, onSearch: () -> Unit, onOpenLink: () -> Unit, onEdit: () -> Unit) = Row(
     Modifier.fillMaxWidth().clickable(onClickLabel = "Search shops", onClick = onSearch).padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
@@ -119,6 +121,7 @@ private fun GiftRow(gift: Gift, onSearch: () -> Unit, onOpenLink: () -> Unit, on
         Text(gift.name, style = MaterialTheme.typography.titleMedium)
         gift.price?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.secondary) }
         gift.url?.let { Text(it.toUri().host.orEmpty().removePrefix("www."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (others.isNotEmpty()) Text("Also for $others", maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
     }
     if (gift.url != null) IconAction(R.drawable.ic_open, "Open saved page for ${gift.name}", onOpenLink)
     IconAction(R.drawable.ic_edit, "Edit ${gift.name}", onEdit)

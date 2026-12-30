@@ -12,7 +12,7 @@ An Android app that remembers who you give gifts to, when, and what they'd like.
 
 ## Your data
 
-Everything is in one file, `lacinho.html`, in the Netscape bookmark format that browsers import: a folder for each person, a bookmark for each gift. Dates, prices and small photos are extra attributes that browsers ignore.
+Everything is in one file, `lacinho.html`, in the Netscape bookmark format that browsers import: a folder for each person, a bookmark for each gift. A gift for several people is in each of their folders. Dates, prices and small photos are extra attributes that browsers ignore.
 
 Android includes that file in the phone's Google backup and restores it when you install the app again or set up a new phone. On Android 9 and later that backup is encrypted with the phone's screen lock, so set one if you want nobody else, Google included, to be able to read the list. To move it yourself, use **Settings > Save a copy** and **Load a copy**. If a browser imports the file and exports it again, people and gifts survive but dates, prices and photos of people don't.
 

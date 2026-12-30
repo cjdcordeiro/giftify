@@ -23,9 +23,10 @@ class BookmarksTest {
     private val data = Data(
         listOf(ana, rui),
         listOf(
-            Gift(personId = ana.id, name = "Lamp & shade", url = "https://shop.example/l?a=1&b=2", price = "24.90 EUR", image = "data:image/webp;base64,BBBB"),
-            Gift(personId = ana.id, name = "Pottery class"),
-            Gift(personId = null, name = "Board game"),
+            Gift(personIds = setOf(ana.id), name = "Lamp & shade", url = "https://shop.example/l?a=1&b=2", price = "24.90 EUR", image = "data:image/webp;base64,BBBB"),
+            Gift(personIds = setOf(ana.id), name = "Pottery class"),
+            Gift(personIds = setOf(ana.id, rui.id), name = "Theatre tickets", price = "60 EUR", image = "data:image/webp;base64,CCCC"),
+            Gift(personIds = emptySet(), name = "Board game"),
         ),
     )
 
@@ -33,6 +34,13 @@ class BookmarksTest {
         val read = parseBookmarks(data.toBookmarks())
         assertEquals(data.people, read.people)
         assertEquals(data.gifts.map { it.copy(id = "") }, read.gifts.map { it.copy(id = "") })
+    }
+
+    @Test fun aSharedGiftIsInEveryonesFolderOnce() {
+        val html = data.toBookmarks()
+        assertEquals(2, html.split(">Theatre tickets</A>").size - 1)
+        assertEquals(1, html.split("CCCC").size - 1)
+        assertEquals(data.toBookmarks(), parseBookmarks(html).let { read -> Data(read.people, read.gifts.zip(data.gifts) { r, d -> r.copy(id = d.id) }) }.toBookmarks())
     }
 
     @Test fun fileIsAValidBookmarkFile() {

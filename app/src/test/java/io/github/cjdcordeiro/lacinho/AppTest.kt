@@ -54,7 +54,7 @@ class AppTest {
     private val soon = LocalDate.now().plusDays(3)
     private val ana = Person(id = "ana", name = "Ana", celebrations = listOf(Celebration(Occasion.BIRTHDAY, MonthDay.from(soon), 1990), Celebration(Occasion.CHRISTMAS)))
     private val rui = Person(id = "rui", name = "Rui Tavares", celebrations = listOf(Celebration(Occasion.CHRISTMAS), Celebration(Occasion.VALENTINES)))
-    private val lamp = Gift(personId = "ana", name = "Reading lamp", url = "https://www.shop.example/lamp", price = "49.90 EUR", image = picture())
+    private val lamp = Gift(personIds = setOf("ana"), name = "Reading lamp", url = "https://www.shop.example/lamp", price = "49.90 EUR", image = picture())
 
     @Before fun setUp() {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
@@ -138,12 +138,27 @@ class AppTest {
             tap("Save gift")
             ui.onNodeWithText("Enter a name").assertExists()
             type("Gift name", "Pottery class")
-            ui.onNodeWithContentDescription("Who is it for?").performScrollTo().performClick()
-            tap("Ana")
+            ui.onNodeWithText("Ana").performScrollTo().performClick()
             tap("Save gift")
             ui.onNodeWithText("Birthday, turns", substring = true).assertExists()
         }
         assertEquals(listOf("Pottery class"), Store.data.giftsFor("ana").map { it.name })
+    }
+
+    @Test fun oneGiftForTwoPeople() {
+        Store.update { Data(listOf(ana, rui), listOf(lamp)) }
+        launch().use {
+            ui.onNodeWithText("Birthday, turns", substring = true).performClick()
+            ui.onNodeWithContentDescription("Edit Reading lamp").performClick()
+            ui.onNodeWithText("Rui Tavares").performScrollTo().performClick()
+            it.screenshot("gift-form-people")
+            tap("Save gift")
+            ui.onNodeWithText("Also for Rui Tavares").assertIsDisplayed()
+            it.screenshot("person")
+        }
+        val gift = Store.data.gifts.single()
+        assertEquals(listOf(gift), Store.data.giftsFor("rui"))
+        assertEquals(listOf(gift), Store.data.giftsFor("ana"))
     }
 
     @Test fun sharedPageBecomesAGift() {
@@ -217,7 +232,7 @@ class AppTest {
     }
 
     @Test fun personShowsDatesAndGiftsAndSearchesShops() {
-        Store.update { Data(listOf(ana, rui), listOf(lamp, Gift(personId = "ana", name = "Pottery class"))) }
+        Store.update { Data(listOf(ana, rui), listOf(lamp, Gift(personIds = setOf("ana"), name = "Pottery class"))) }
         launch().use {
             it.screenshot("timeline")
             ui.onNodeWithText("Birthday, turns", substring = true).performClick()
@@ -362,7 +377,7 @@ class AppTest {
     }
 
     @Test @Config(qualifiers = "+night") fun darkTheme() {
-        Store.update { Data(listOf(ana, rui), listOf(lamp, Gift(personId = null, name = "Board game"))) }
+        Store.update { Data(listOf(ana, rui), listOf(lamp, Gift(personIds = emptySet(), name = "Board game"))) }
         launch().use { it.screenshot("timeline-dark") }
     }
 

@@ -81,10 +81,10 @@ class ModelTest {
 
     @Test fun mergeAddsWithoutDuplicating() {
         val ana = Person(id = "a", name = "Ana", celebrations = listOf(Celebration(CHRISTMAS)))
-        val mine = Data(listOf(ana), listOf(Gift(personId = "a", name = "Scarf")))
+        val mine = Data(listOf(ana), listOf(Gift(personIds = setOf("a"), name = "Scarf")))
         val other = Data(
             listOf(Person(id = "x", name = "ana", celebrations = listOf(Celebration(EASTER))), Person(id = "r", name = "Rui", celebrations = emptyList())),
-            listOf(Gift(personId = "x", name = "Scarf"), Gift(personId = "x", name = "Book"), Gift(personId = null, name = "Mug")),
+            listOf(Gift(personIds = setOf("x"), name = "Scarf"), Gift(personIds = setOf("x"), name = "Book"), Gift(personIds = emptySet(), name = "Mug")),
         )
         val merged = mine.merge(other)
         assertEquals(listOf("Ana", "Rui"), merged.people.map { it.name })
@@ -93,5 +93,24 @@ class ModelTest {
         assertEquals(listOf("Mug"), merged.giftsFor(null).map { it.name })
         assertEquals(merged, merged.merge(other))
         assertTrue(merged.withoutPerson("a").giftsFor("a").isEmpty())
+    }
+
+    @Test fun sharedGiftsMergeByPerson() {
+        fun person(id: String) = Person(id, id, emptyList())
+        fun gift(vararg ids: String) = Gift(personIds = ids.toSet(), name = "Game")
+        fun merge(mine: List<Gift>, theirs: Gift) =
+            Data(listOf(person("a"), person("b")), mine).merge(Data(listOf(person("a"), person("b"), person("c")), listOf(theirs))).gifts.map { it.personIds }
+        assertEquals(listOf(setOf("a", "b")), merge(listOf(gift("a", "b")), gift("a")))
+        assertEquals(listOf(setOf("a", "b", "c")), merge(listOf(gift("a", "b")), gift("b", "c")))
+        assertEquals(listOf(setOf("a"), setOf("b")), merge(listOf(gift("a"), gift("b")), gift("a", "b")))
+        assertEquals(listOf(setOf("a"), setOf("b")), merge(listOf(gift("a")), gift("b")))
+        assertEquals(listOf(setOf("a"), emptySet()), merge(listOf(gift("a")), gift()))
+        assertEquals(listOf(emptySet<String>()), merge(listOf(gift()), gift()))
+    }
+
+    @Test fun deletingAPersonKeepsGiftsForOthers() {
+        val people = listOf("a", "b").map { Person(it, it, emptyList()) }
+        val left = Data(people, listOf(Gift(personIds = setOf("a"), name = "Only a"), Gift(personIds = setOf("a", "b"), name = "Both"))).withoutPerson("a")
+        assertEquals(listOf("Both" to setOf("b")), left.gifts.map { it.name to it.personIds })
     }
 }

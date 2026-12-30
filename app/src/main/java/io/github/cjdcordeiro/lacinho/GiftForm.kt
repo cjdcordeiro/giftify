@@ -1,9 +1,12 @@
 package io.github.cjdcordeiro.lacinho
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -18,8 +21,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -35,7 +41,7 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
     }
     var price by rememberSaveable { mutableStateOf(existing?.price.orEmpty()) }
     var image by rememberSaveable { mutableStateOf(existing?.image) }
-    var personId by rememberSaveable { mutableStateOf(if (existing != null) existing.personId else route.personId) }
+    var personIds by rememberSaveable { mutableStateOf(existing?.personIds ?: setOfNotNull(route.personId)) }
 
     var typedName by rememberSaveable { mutableStateOf(existing != null) } // then the page's name must not replace it
     var typedPrice by rememberSaveable { mutableStateOf(existing?.price != null) }
@@ -69,7 +75,8 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
     fun save() {
         showProblems = true
         if (name.isBlank() || (link.isNotBlank() && url == null)) return
-        val gift = Gift(existing?.id ?: newId(), personId, name.trim(), url, price.trim().ifEmpty { null }, image.takeIf { url != null })
+        val people = personIds.filterTo(mutableSetOf()) { Store.data.person(it) != null }
+        val gift = Gift(existing?.id ?: newId(), people, name.trim(), url, price.trim().ifEmpty { null }, image.takeIf { url != null })
         Store.update { withGift(gift) }
         back()
     }
@@ -103,25 +110,32 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
             supportingText = if (showProblems && name.isBlank()) ({ Text("Enter a name") }) else null,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
-        Choice(
-            "Who is it for?", Store.data.person(personId)?.name ?: NOBODY,
-            listOf(null to NOBODY) + Store.data.people.map { it.id to it.name }, Modifier.fillMaxWidth(),
-        ) { personId = it }
-        if (Store.data.people.isEmpty()) Text(
-            "You can save this now and choose someone after you've added them.",
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Column {
+            Text("Who is it for?", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            Text(
+                if (Store.data.people.isEmpty()) "You can save this now and choose someone after you've added them."
+                else "Choose one person or more, or nobody yet.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Store.data.people.forEach { p ->
+                    val chosen = p.id in personIds
+                    FilterChip(
+                        chosen, { personIds = if (chosen) personIds - p.id else personIds + p.id },
+                        { Text(p.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    )
+                }
+            }
+        }
         OutlinedTextField(
             price, { price = it.take(MAX_TEXT); typedPrice = it.isNotBlank() }, Modifier.fillMaxWidth(),
             label = { Text("Price (optional)") }, singleLine = true,
         )
-        if (existing != null) DeleteButton("Delete gift", "Delete ${existing.name}?") {
+        if (existing != null) DeleteButton("Delete gift", if (existing.personIds.size > 1) "Delete ${existing.name} for everyone?" else "Delete ${existing.name}?") {
             Store.update { withoutGift(existing.id) }
             back()
         }
     }
 }
-
-private const val NOBODY = "Not decided yet"
 
 private fun String.oneLine() = take(MAX_TEXT).replace(Regex("""\s*\n\s*"""), " ")

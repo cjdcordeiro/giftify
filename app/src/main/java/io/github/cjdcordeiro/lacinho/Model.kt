@@ -29,7 +29,7 @@ data class Person(
 
 data class Gift(
     val id: String = newId(),
-    val personId: String?, // null: an idea that isn't for anyone yet
+    val personIds: Set<String>, // empty: an idea that isn't for anyone yet
     val name: String,
     val url: String? = null,
     val price: String? = null,
@@ -167,7 +167,9 @@ data class Upcoming(val person: Person, val celebration: Celebration, val date: 
 
 data class Data(val people: List<Person> = emptyList(), val gifts: List<Gift> = emptyList()) {
     fun person(id: String?) = people.find { it.id == id }
-    fun giftsFor(personId: String?) = gifts.filter { it.personId == personId }
+    
+    /** One person's gifts, or with null, those that aren't for anyone yet. */
+    fun giftsFor(personId: String?) = gifts.filter { if (personId == null) it.personIds.isEmpty() else personId in it.personIds }
 
     /** Everyone's next celebrations, soonest first. */
     fun upcoming(from: LocalDate): List<Upcoming> {
@@ -183,15 +185,18 @@ data class Data(val people: List<Person> = emptyList(), val gifts: List<Gift> = 
     fun withGift(g: Gift) =
         copy(gifts = if (gifts.none { it.id == g.id }) gifts + g else gifts.map { if (it.id == g.id) g else it })
 
-    fun withoutPerson(id: String) =
-        Data(people.filter { it.id != id }, gifts.filter { it.personId != id })
+    /** Also drops the gifts that were only for them. */
+    fun withoutPerson(id: String) = Data(
+        people.filter { it.id != id },
+        gifts.filter { it.personIds != setOf(id) }.map { it.copy(personIds = it.personIds - id) },
+    )
 
     fun withoutGift(id: String) = copy(gifts = gifts.filter { it.id != id })
 
     /** Adds everything from [other] that isn't here yet. Never removes or overwrites. */
     fun merge(other: Data): Data {
         var result = this
-        val ids = mutableMapOf<String?, String?>()
+        val ids = mutableMapOf<String, String>()
         for (p in other.people) {
             val mine = result.person(p.id) ?: result.people.find { it.name.equals(p.name, ignoreCase = true) }
             ids[p.id] = mine?.id ?: p.id
@@ -202,9 +207,15 @@ data class Data(val people: List<Person> = emptyList(), val gifts: List<Gift> = 
                 ) ?: p,
             )
         }
-        for (g in other.gifts.map { it.copy(personId = ids[it.personId]) }) {
-            if (result.gifts.none { it.personId == g.personId && it.name == g.name && it.url == g.url }) {
-                result = result.copy(gifts = result.gifts + g)
+        for (g in other.gifts) {
+            val same = result.gifts.filter { it.name == g.name && it.url == g.url }
+            val wanted = g.personIds.mapNotNullTo(mutableSetOf()) { ids[it] }
+            val missing = wanted - same.flatMap { it.personIds }.toSet()
+            val shared = same.find { it.personIds.any(wanted::contains) }
+            result = when {
+                missing.isEmpty() && (wanted.isNotEmpty() || same.any { it.personIds.isEmpty() }) -> result
+                shared != null -> result.withGift(shared.copy(personIds = shared.personIds + missing))
+                else -> result.copy(gifts = result.gifts + g.copy(personIds = missing))
             }
         }
         return result
