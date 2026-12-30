@@ -162,6 +162,19 @@ class AppTest {
         assertEquals("Secret thing", Store.data.gifts.single().name)
     }
 
+    @Test fun unreadablePageIsNamedByItsTitleOrAddress() {
+        val link = "https://shop.example/listing/123/blue-ceramic-mug"
+        share(link).use {
+            ui.waitUntil(5_000) { ui.onAllNodes(hasText("Check the name", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            tap("Save gift")
+        }
+        launch(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link).putExtra(Intent.EXTRA_SUBJECT, "Blue mug - Shop")).use {
+            ui.waitUntil(5_000) { ui.onAllNodes(hasText("Check the name", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            tap("Save gift")
+        }
+        assertEquals(listOf("Blue ceramic mug", "Blue mug - Shop"), Store.data.gifts.map { it.name })
+    }
+
     @Test fun sharedPlainTextIsTheIdea() {
         share("A warm scarf").use { tap("Save gift") }
         assertEquals("A warm scarf", Store.data.gifts.single().name)

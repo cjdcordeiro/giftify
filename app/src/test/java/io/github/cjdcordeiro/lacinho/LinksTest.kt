@@ -2,7 +2,9 @@ package io.github.cjdcordeiro.lacinho
 
 import org.jsoup.Jsoup
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -46,6 +48,19 @@ class LinksTest {
     @Test fun plainPageOnlyHasATitle() = assertEquals(Page("A blog post", null, null), parse("<title> A blog post </title>"))
 
     @Test fun emptyPageHasNothing() = assertEquals(Page(null, null, null), parse(""))
+
+    @Test fun addressesCanNameAGift() {
+        assertEquals("Blue ceramic mug", nameFromUrl("https://shop.example/listing/123/blue-ceramic-mug?ref=1"))
+        assertEquals("Bonsai tree", nameFromUrl("https://shop.example/en-us/product/bonsai-tree-10281"))
+        assertNull(nameFromUrl("https://shop.example/dp/B08N5"))
+        assertNull(nameFromUrl("https://shop.example/en-us/p/123"))
+        assertNull(nameFromUrl("https://shop.example"))
+    }
+
+    @Test fun aSiteAddressIsNotAName() {
+        assertFalse(Page("Amazon.com", null, null).isNamed("https://www.amazon.com/dp/B08N5"))
+        assertTrue(Page("Blue mug", null, null).isNamed("https://www.amazon.com/dp/B08N5"))
+    }
 
     @Test fun findsTheLinkInSharedText() {
         assertEquals("https://a.example/x?y=1", findUrl("Look at this! https://a.example/x?y=1."))

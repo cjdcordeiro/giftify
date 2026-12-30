@@ -2,6 +2,7 @@ package io.github.cjdcordeiro.lacinho
 
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
+import android.net.Uri
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -64,13 +65,26 @@ private fun JSONObject.text(key: String): String? = when (val v = opt(key).takeI
     else -> v.toString()
 }?.trim()?.ifEmpty { null }
 
-/** Reads a product page. Throws when the page can't be reached. Tests replace it. */
+/** Reads a product page. Throws when the site refuses or can't be reached. Tests replace it. */
 var fetchPage: suspend (String) -> Page = { url ->
     withContext(Dispatchers.IO) {
         val page = parsePage(request(url).get())
-        page.copy(image = page.image?.let { runCatching { thumbnail(request(it).ignoreContentType(true).execute().bodyAsBytes()) }.getOrNull() })
+        page.copy(
+            name = page.name.takeIf { page.isNamed(url) },
+            image = page.image?.let { runCatching { thumbnail(request(it).ignoreContentType(true).execute().bodyAsBytes()) }.getOrNull() },
+        )
     }
 }
+
+/** Robot checks are often titled with just the site's address, like "Amazon.com". */
+internal fun Page.isNamed(url: String) =
+    name != null && !name.equals(Uri.parse(url).host?.removePrefix("www."), ignoreCase = true)
+
+/** The readable part of an address: ".../listing/123/blue-ceramic-mug" is "Blue ceramic mug". */
+fun nameFromUrl(url: String): String? = Uri.parse(url).pathSegments
+    .map { it.substringBeforeLast(".htm").split('-', '_', ' ', '+').filter { word -> word.any(Char::isLetter) } }
+    .lastOrNull { it.size > 1 && it.sumOf(String::length) > 5 } // not "en-us"
+    ?.joinToString(" ")?.replaceFirstChar(Char::uppercase)
 
 private fun request(url: String): Connection = Jsoup.connect(url.replaceFirst(Regex("^http:", RegexOption.IGNORE_CASE), "https:"))
     .userAgent("Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36")

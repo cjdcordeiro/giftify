@@ -51,18 +51,17 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
         if (url == null || url == readLink) return@LaunchedEffect
         if (url != sharedUrl) delay(700) // wait for typing to stop
         reading = true
-        try {
-            val page = fetchPage(url)
-            if (!typedName && page.name != null) name = page.name.oneLine()
-            if (!typedPrice) price = page.price.orEmpty()
-            image = page.image
-            readFailed = page.name == null
+        val page = try {
+            fetchPage(url)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            image = null // it belonged to the previous link
-            readFailed = true
+            null
         }
+        if (!typedName) name = (page?.name ?: route.sharedTitle.takeIf { url == sharedUrl && it.isNotBlank() } ?: nameFromUrl(url)).orEmpty().oneLine()
+        if (!typedPrice) price = page?.price.orEmpty()
+        image = page?.image
+        readFailed = page?.name == null
         readLink = url
         reading = false
     }
@@ -84,6 +83,7 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
                 Text(
                     when {
                         reading -> "Reading the page"
+                        readFailed && name.isNotBlank() -> "This page didn't share its details. Check the name."
                         readFailed -> "This page didn't share its details. Type the name yourself."
                         showProblems && link.isNotBlank() && url == null -> "Enter a web address, or leave it empty"
                         else -> "The name, picture and price are filled in from the page."
