@@ -11,6 +11,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -19,6 +20,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -232,6 +236,24 @@ class AppTest {
             tap("Delete")
             ui.onNodeWithText("Reading lamp").assertDoesNotExist()
             ui.onNodeWithText("Pottery class").assertIsDisplayed()
+        }
+    }
+
+    @Test fun initialsComeFromFirstAndLastName() = assertEquals(
+        listOf("A", "AS", "ÉL", "A", "🎁", ""),
+        listOf("ana", " Ana Maria da  Silva ", "Émile Lund", "Ana (work)", "🎁", "").map(::initials),
+    )
+
+    @Test @Config(qualifiers = "w320dp-h600dp-xhdpi") fun logoFitsANarrowPhone() {
+        fun assertWholeLogo() = ui.onNodeWithContentDescription("Lacinho").getUnclippedBoundsInRoot().let {
+            assertTrue("$it", it.right <= 320.dp && it.width / it.height > 2.03f)
+        }
+        launch().use {
+            it.screenshot("welcome-narrow")
+            assertWholeLogo()
+            Store.update { Data(listOf(ana)) }
+            it.screenshot("timeline-narrow")
+            assertWholeLogo()
         }
     }
 

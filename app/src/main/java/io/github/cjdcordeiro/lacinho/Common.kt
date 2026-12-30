@@ -79,7 +79,15 @@ fun readPicture(dataUri: String?): ImageBitmap? = runCatching {
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size).asImageBitmap()
 }.getOrNull()
 
-/** A round photo, or the first letter of the name. */
+/** The first letters of the first and last name, or of the only one. */
+fun initials(name: String): String {
+    val words = name.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val named = words.filter { it[0].isLetterOrDigit() }.ifEmpty { words.take(1) } // not the bracket in "Ana (work)"
+    return listOfNotNull(named.firstOrNull(), named.drop(1).lastOrNull())
+        .joinToString("") { String(Character.toChars(it.codePointAt(0))) }.uppercase()
+}
+
+/** A round photo, or initials. */
 @Composable
 fun Avatar(name: String, photo: String?, size: Dp) {
     val picture = rememberPicture(photo)
@@ -89,7 +97,7 @@ fun Avatar(name: String, photo: String?, size: Dp) {
     ) {
         if (picture != null) Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Text(
-            name.trim().take(1).uppercase(),
+            initials(name),
             style = if (size > 60.dp) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

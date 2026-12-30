@@ -63,7 +63,7 @@ import java.time.LocalDate
 
 private val DATE_WIDTH = 64.dp
 private val RIBBON_WIDTH = 60.dp
-private val BAND = 14.dp
+private val BAND = 12.dp
 
 @Composable
 fun TimelineScreen(open: (Route) -> Unit) {
@@ -253,9 +253,10 @@ private fun AddButton(open: (Route) -> Unit) {
 @Composable
 fun Cover(title: String, text: String, action: String, onAction: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(headerColor())) {
     LightStatusBarIcons()
-    val logo = 180.dp
-    val band = logo * 0.1f
     val ribbon = 56.dp // to the middle of it
+    // As big as fits: the name ends 1.74 heights to the right of the ribbon. Steps of 20 keep the ribbon's edges on whole dp.
+    val logo = 20.dp * (minOf(180f, (maxWidth - ribbon - 24.dp).value / 1.74f) / 20).toInt()
+    val band = logo * 0.1f
     val start = maxOf(72.dp, maxHeight * 0.16f)
     val rest = maxHeight - start - logo
     Column(Modifier.safeTop().verticalScroll(rememberScrollState())) {
