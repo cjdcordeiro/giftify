@@ -36,22 +36,15 @@ data class Gift(
     val image: String? = null, // a small image as a data: URI
 )
 
-/** [asksDate] marks the occasions whose day only the user knows. */
+/** Days when gifts are common. Any other day is OTHER, with a name. [asksDate] marks the occasions whose day only the user knows. */
 enum class Occasion(val label: String, val asksDate: Boolean = false) {
     BIRTHDAY("Birthday", true),
     CHRISTMAS("Christmas"),
     VALENTINES("Valentine's Day"),
     MOTHERS_DAY("Mother's Day"),
     FATHERS_DAY("Father's Day"),
-    ANNIVERSARY("Anniversary", true),
-    NAME_DAY("Name day", true),
+    ANNIVERSARY("Wedding anniversary", true),
     EASTER("Easter"),
-    NEW_YEAR("New Year"),
-    THREE_KINGS("Three Kings' Day"),
-    WOMENS_DAY("Women's Day"),
-    CHILDRENS_DAY("Children's Day"),
-    HALLOWEEN("Halloween"),
-    ST_NICHOLAS("St Nicholas"),
     HANUKKAH("Hanukkah"),
     EID_AL_FITR("Eid al-Fitr"),
     EID_AL_ADHA("Eid al-Adha"),
@@ -88,12 +81,6 @@ private fun firstDay(from: LocalDate, matches: (LocalDate) -> Boolean): LocalDat
 private fun Occasion.next(from: LocalDate, country: String): LocalDate? = when (this) {
     Occasion.CHRISTMAS -> yearly(from) { LocalDate.of(it, 12, 25) }
     Occasion.VALENTINES -> yearly(from) { LocalDate.of(it, 2, 14) }
-    Occasion.NEW_YEAR -> yearly(from) { LocalDate.of(it, 1, 1) }
-    Occasion.THREE_KINGS -> yearly(from) { LocalDate.of(it, 1, 6) }
-    Occasion.WOMENS_DAY -> yearly(from) { LocalDate.of(it, 3, 8) }
-    Occasion.CHILDRENS_DAY -> yearly(from) { LocalDate.of(it, 6, 1) }
-    Occasion.HALLOWEEN -> yearly(from) { LocalDate.of(it, 10, 31) }
-    Occasion.ST_NICHOLAS -> yearly(from) { LocalDate.of(it, 12, 6) }
     Occasion.EASTER -> yearly(from, ::easter)
     Occasion.MOTHERS_DAY -> yearly(from) { mothersDay(it, country) }
     Occasion.FATHERS_DAY -> yearly(from) { fathersDay(it, country) }
@@ -109,7 +96,7 @@ private fun Occasion.next(from: LocalDate, country: String): LocalDate? = when (
     Occasion.EID_AL_ADHA -> firstDay(from) { it.isHijri(12, 10) }
     Occasion.LUNAR_NEW_YEAR -> lunarNewYear.firstOrNull { it >= from }
     Occasion.DIWALI -> diwali.firstOrNull { it >= from }
-    Occasion.BIRTHDAY, Occasion.ANNIVERSARY, Occasion.NAME_DAY, Occasion.OTHER -> null
+    Occasion.BIRTHDAY, Occasion.ANNIVERSARY, Occasion.OTHER -> null
 }
 
 private fun LocalDate.isHijri(month: Int, day: Int) = HijrahDate.from(this).let {

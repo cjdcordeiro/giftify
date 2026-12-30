@@ -18,7 +18,6 @@ class ModelTest {
 
     @Test fun yearlyDatesRollOver() {
         assertEquals("2027-12-25", next(CHRISTMAS))
-        assertEquals("2028-01-01", next(NEW_YEAR))
         assertEquals("2027-01-10", Celebration(OTHER, MonthDay.of(1, 10), name = "Today").next(today).toString())
         assertEquals("2028-01-09", Celebration(OTHER, MonthDay.of(1, 9), name = "Gone").next(today).toString())
     }

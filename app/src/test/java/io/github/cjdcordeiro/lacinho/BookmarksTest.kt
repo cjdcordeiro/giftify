@@ -90,6 +90,14 @@ class BookmarksTest {
         assertEquals(listOf(null, null), listOf(gift.url, gift.image))
     }
 
+    @Test fun retiredOccasionsKeepTheirDay() = assertEquals(
+        listOf(
+            Celebration(Occasion.OTHER, MonthDay.of(1, 6), name = "Three Kings' Day"),
+            Celebration(Occasion.OTHER, MonthDay.of(6, 24), name = "Name day"),
+        ),
+        parseBookmarks("""<H3 DATA-CELEBRATIONS="THREE_KINGS,,,;NAME_DAY,--06-24,,">Ana</H3>""").people.single().celebrations,
+    )
+
     @Test fun tooMuchIsRefused() {
         fun read(html: String) = readCopy(html.byteInputStream())
         assertEquals(1, read("""<DL><DT><H3 DATA-CELEBRATIONS="CHRISTMAS,,,">Ana</H3></DL>""").people.size)

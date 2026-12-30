@@ -74,8 +74,17 @@ private fun attr(name: String, value: String?) = if (value == null) "" else " $n
 private fun encode(c: Celebration) =
     listOf(c.occasion.name, c.day ?: "", c.year ?: "", URLEncoder.encode(c.name ?: "", "UTF-8")).joinToString(",")
 
+/** Occasions the app used to offer. Lists saved with them keep the day, under its name. */
+private val retired = mapOf(
+    "NAME_DAY" to ("Name day" to null), "NEW_YEAR" to ("New Year" to MonthDay.of(1, 1)),
+    "THREE_KINGS" to ("Three Kings' Day" to MonthDay.of(1, 6)), "WOMENS_DAY" to ("Women's Day" to MonthDay.of(3, 8)),
+    "CHILDRENS_DAY" to ("Children's Day" to MonthDay.of(6, 1)), "HALLOWEEN" to ("Halloween" to MonthDay.of(10, 31)),
+    "ST_NICHOLAS" to ("St Nicholas" to MonthDay.of(12, 6)),
+)
+
 private fun decode(s: String): Celebration? = runCatching {
     val (kind, day, year, name) = s.split(",")
+    retired[kind]?.let { (label, on) -> return Celebration(Occasion.OTHER, on ?: MonthDay.parse(day), name = label) }
     val occasion = Occasion.valueOf(kind)
     if (!occasion.asksDate) return Celebration(occasion)
     Celebration(
