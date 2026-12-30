@@ -103,10 +103,6 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
             supportingText = if (showProblems && name.isBlank()) ({ Text("Enter a name") }) else null,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
-        OutlinedTextField(
-            price, { price = it.take(MAX_TEXT); typedPrice = it.isNotBlank() }, Modifier.fillMaxWidth(),
-            label = { Text("Price (optional)") }, singleLine = true,
-        )
         Choice(
             "Who is it for?", Store.data.person(personId)?.name ?: NOBODY,
             listOf(null to NOBODY) + Store.data.people.map { it.id to it.name }, Modifier.fillMaxWidth(),
@@ -114,6 +110,10 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
         if (Store.data.people.isEmpty()) Text(
             "You can save this now and choose someone after you've added them.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            price, { price = it.take(MAX_TEXT); typedPrice = it.isNotBlank() }, Modifier.fillMaxWidth(),
+            label = { Text("Price (optional)") }, singleLine = true,
         )
         if (existing != null) DeleteButton("Delete gift", "Delete ${existing.name}?") {
             Store.update { withoutGift(existing.id) }
