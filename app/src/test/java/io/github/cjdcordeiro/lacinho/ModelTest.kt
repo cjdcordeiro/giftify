@@ -69,6 +69,17 @@ class ModelTest {
         )
     }
 
+    @Test fun remindersFireOnceAndCatchUp() {
+        val data = Data(listOf(Person(name = "Ana", celebrations = listOf(Celebration(BIRTHDAY, MonthDay.of(1, 24))))))
+        fun due(last: String, now: String) = dueReminders(data, LocalDate.parse(last), LocalDate.parse(now)).size
+        assertEquals(1, due("2027-01-09", "2027-01-10")) // 14 days before
+        assertEquals(0, due("2027-01-10", "2027-01-10")) // already told
+        assertEquals(0, due("2027-01-10", "2027-01-11"))
+        assertEquals(1, due("2027-01-08", "2027-01-13")) // phone was off on the 10th
+        assertEquals(1, due("2027-01-20", "2027-01-21")) // 3 days before
+        assertEquals(1, due("2027-01-23", "2027-01-24")) // the day itself
+    }
+
     @Test fun mergeAddsWithoutDuplicating() {
         val ana = Person(id = "a", name = "Ana", celebrations = listOf(Celebration(CHRISTMAS)))
         val mine = Data(listOf(ana), listOf(Gift(personId = "a", name = "Scarf")))

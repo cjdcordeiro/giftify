@@ -1,13 +1,91 @@
 package io.github.cjdcordeiro.lacinho
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.material3.Text
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import java.io.Serializable
 
 class MainActivity : ComponentActivity() {
+    /** A screen asked for from outside: a shared link or a tapped reminder. */
+    private var requested by mutableStateOf<Route?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { Text("Lacinho") }
+        enableEdgeToEdge()
+        if (savedInstanceState == null) requested = routeFor(intent)
+        setContent { LacinhoTheme { LacinhoApp(requested) { requested = null } } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        requested = routeFor(intent)
+    }
+
+    private fun routeFor(intent: Intent): Route? = when {
+        // Reopening from recents replays the old intent.
+        intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 -> null
+        intent.action == Intent.ACTION_SEND -> Route.GiftForm(
+            shared = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty(),
+            sharedTitle = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty(),
+        )
+        else -> intent.getStringExtra(EXTRA_PERSON)?.let { Route.Person(it) }
+    }
+}
+
+sealed interface Route : Serializable {
+    data object Timeline : Route {
+        private fun readResolve(): Any = Timeline
+    }
+    data class Person(val id: String?) : Route // null: ideas that aren't for anyone yet
+    data class PersonForm(val id: String? = null) : Route
+    data class GiftForm(
+        val id: String? = null,
+        val personId: String? = null,
+        val shared: String = "",
+        val sharedTitle: String = "",
+        private val key: String = newId(), // keeps two shares in a row apart
+    ) : Route
+    data object Backup : Route {
+        private fun readResolve(): Any = Backup
+    }
+}
+
+@Composable
+fun LacinhoApp(requested: Route?, onRequestHandled: () -> Unit) {
+    var stack by rememberSaveable { mutableStateOf(arrayListOf<Route>(Route.Timeline)) }
+    val states = rememberSaveableStateHolder()
+    fun open(route: Route) { stack = ArrayList(stack + route) }
+    fun back() {
+        states.removeState(stack.last().toString())
+        stack = ArrayList(stack.dropLast(1))
+    }
+
+    LaunchedEffect(requested) {
+        if (requested != null) {
+            if (stack.last() != requested) open(requested)
+            onRequestHandled()
+        }
+    }
+    BackHandler(enabled = stack.size > 1, onBack = ::back)
+
+    val route = stack.last()
+    states.SaveableStateProvider(route.toString()) {
+        when (route) {
+            Route.Timeline -> TimelineScreen(::open)
+            is Route.Person -> PersonScreen(route.id, ::open, ::back)
+            is Route.PersonForm -> PersonForm(route.id, ::back)
+            is Route.GiftForm -> GiftForm(route, ::back)
+            Route.Backup -> BackupScreen(::back)
+        }
     }
 }

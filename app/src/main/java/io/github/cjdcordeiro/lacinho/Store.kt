@@ -38,5 +38,6 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Store.open(File(filesDir, "lacinho.html")) // the backup rules in res/xml name this file
+        scheduleReminders(this)
     }
 }
