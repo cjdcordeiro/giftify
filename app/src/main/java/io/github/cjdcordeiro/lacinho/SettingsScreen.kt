@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 const val GOOGLE_BACKUP =
-    "Android saves Lacinho's list in your phone's Google backup, usually once a day. " +
+    "Your list is a bookmarks file, and Android puts that same file in your phone's Google backup, usually once a day. " +
         "It comes back when you set up a new phone with that backup, or install the app again. Check that backup is turned on."
 
 @Composable
@@ -100,7 +100,7 @@ fun SettingsScreen(back: () -> Unit) {
 
             Text("Bookmarks file", Modifier.padding(top = 20.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             Text(
-                "Save your list as a file that any browser can import: a folder for each person, a bookmark for each gift. " +
+                "Keep your own copy of the same file. Any browser can import it: a folder for each person, a bookmark for each gift. " +
                     "Loading a file adds to your list and removes nothing.",
                 style = MaterialTheme.typography.bodyLarge,
             )
