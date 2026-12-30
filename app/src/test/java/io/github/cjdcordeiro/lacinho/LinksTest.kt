@@ -62,6 +62,13 @@ class LinksTest {
         assertTrue(Page("Blue mug", null, null).isNamed("https://www.amazon.com/dp/B08N5"))
     }
 
+    @Test fun endlessTextIsCut() {
+        val long = "x".repeat(600_000)
+        assertEquals(MAX_TEXT, parse("<title>$long</title>").name!!.length)
+        assertNull(findUrl("https://a.example/$long"))
+        assertNull(findUrl("a.".repeat(300_000) + "com"))
+    }
+
     @Test fun findsTheLinkInSharedText() {
         assertEquals("https://a.example/x?y=1", findUrl("Look at this! https://a.example/x?y=1."))
         assertEquals("https://shop.example/mug", findUrl(" shop.example/mug "))

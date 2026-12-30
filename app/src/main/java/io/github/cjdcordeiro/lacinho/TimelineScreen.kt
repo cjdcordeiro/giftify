@@ -45,6 +45,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 
@@ -55,8 +56,10 @@ private val RIBBON_WIDTH = 60.dp
 fun TimelineScreen(open: (Route) -> Unit) {
     val data = Store.data
     val today = LocalDate.now()
-    val days = remember(data, today) { data.upcoming(today).groupBy { it.date }.toList() }
-    val undated = data.people.filter { p -> days.none { (_, all) -> all.any { it.person.id == p.id } } }
+    // A busy day like Christmas is split, so that only the visible part is drawn.
+    val days = remember(data, today) { data.upcoming(today).groupBy { it.date }.values.flatMap { it.chunked(20) } }
+    val dated = remember(days) { days.flatten().mapTo(HashSet()) { it.person.id } }
+    val undated = data.people.filter { it.id !in dated }
     val loose = data.giftsFor(null)
 
     Scaffold(
@@ -79,9 +82,12 @@ fun TimelineScreen(open: (Route) -> Unit) {
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding() + 96.dp),
         ) {
-            itemsIndexed(days, key = { _, day -> day.first.toString() }) { i, (date, people) ->
-                val previousYear = if (i == 0) today.year else days[i - 1].first.year
-                Day(date, today, people, showYear = date.year != previousYear, first = i == 0, last = i == days.lastIndex, open)
+            itemsIndexed(days) { i, people ->
+                val previous = days.getOrNull(i - 1)?.first()?.date
+                Day(
+                    today, people, showDate = people[0].date != previous, showYear = people[0].date.year != (previous ?: today).year,
+                    next = people[0].date == days[0][0].date, first = i == 0, last = i == days.lastIndex, open,
+                )
             }
             if (undated.isNotEmpty()) item { Extra("No dates yet") }
             items(undated.size) { i ->
@@ -111,18 +117,19 @@ private fun Extra(title: String) = Text(
 /** One date on the timeline: day and month, the ribbon, then everyone to be gifted that day. */
 @Composable
 private fun Day(
-    date: LocalDate, today: LocalDate, people: List<Upcoming>,
-    showYear: Boolean, first: Boolean, last: Boolean, open: (Route) -> Unit,
+    today: LocalDate, people: List<Upcoming>, showDate: Boolean, showYear: Boolean,
+    next: Boolean, first: Boolean, last: Boolean, open: (Route) -> Unit,
 ) = Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
     Column(
         Modifier.width(DATE_WIDTH).padding(start = 12.dp, top = if (first) 20.dp else 12.dp).semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.End,
     ) {
-        Text(
+        val date = people[0].date
+        if (showDate) Text(
             date.format("d"),
             style = if (first) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall,
         )
-        Text(date.format("MMM"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (showDate) Text(date.format("MMM"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (showYear) Text(date.format("yyyy"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
     }
     Ribbon(first, last)
@@ -130,7 +137,7 @@ private fun Day(
         people.forEach { u ->
             val occasion = u.celebration.label + (u.turning?.let { ", turns $it" } ?: "")
             val ideas = ideasSaved(Store.data.giftsFor(u.person.id).size)
-            Entry(u.person.name, occasion, "${countdown(today, date).replaceFirstChar(Char::uppercase)}, ${ideas.lowercase()}", u.person.photo, first) {
+            Entry(u.person.name, occasion, "${countdown(today, u.date).replaceFirstChar(Char::uppercase)}, ${ideas.lowercase()}", u.person.photo, next) {
                 open(Route.Person(u.person.id))
             }
         }
@@ -190,8 +197,8 @@ private fun Entry(name: String, occasion: String, detail: String?, photo: String
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {
-        Text(name, style = if (big) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium)
-        Text(occasion, style = MaterialTheme.typography.bodyLarge)
+        Text(name, maxLines = 3, overflow = TextOverflow.Ellipsis, style = if (big) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium)
+        Text(occasion, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
         if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Avatar(name, photo, if (big) 56.dp else 44.dp)

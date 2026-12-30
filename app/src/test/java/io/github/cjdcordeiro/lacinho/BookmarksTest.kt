@@ -1,6 +1,7 @@
 package io.github.cjdcordeiro.lacinho
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,6 +68,35 @@ class BookmarksTest {
             read.giftsFor(read.people[0].id).map { it.name to it.url },
         )
         assertEquals(listOf("Mug"), read.giftsFor(null).map { it.name })
+    }
+
+    @Test fun aHostileFileIsCutDownToWhatTheAppCanShow() {
+        val long = "x".repeat(600_000)
+        val p = parseBookmarks(
+            """<DL><DT><H3 DATA-ID="$long" DATA-PHOTO="data:image/png;base64,$long"
+            DATA-CELEBRATIONS="BIRTHDAY,--05-12,2147483647,;HANUKKAH,--01-01,5,a;HANUKKAH,,,b;OTHER,--01-02,,$long">$long</H3>
+            <DL><DT><A HREF="https://shop.example/$long" DATA-PRICE="$long" ICON="data:image/png;base64,$long">$long</A></DL></DL>""",
+        )
+        val person = p.people.single()
+        assertEquals(36, person.id.length)
+        assertEquals(null, person.photo)
+        assertEquals(MAX_TEXT, person.name.length)
+        assertEquals(
+            listOf(Celebration(Occasion.BIRTHDAY, MonthDay.of(5, 12)), Celebration(Occasion.HANUKKAH), Celebration(Occasion.OTHER, MonthDay.of(1, 2), name = "x".repeat(MAX_TEXT))),
+            person.celebrations,
+        )
+        val gift = p.gifts.single()
+        assertEquals(listOf(MAX_TEXT, MAX_TEXT), listOf(gift.name.length, gift.price!!.length))
+        assertEquals(listOf(null, null), listOf(gift.url, gift.image))
+    }
+
+    @Test fun tooMuchIsRefused() {
+        fun read(html: String) = readCopy(html.byteInputStream())
+        assertEquals(1, read("""<DL><DT><H3 DATA-CELEBRATIONS="CHRISTMAS,,,">Ana</H3></DL>""").people.size)
+        assertThrows(TooBig::class.java) { read((1..501).joinToString("") { """<H3 DATA-CELEBRATIONS="">$it</H3>""" }) }
+        assertThrows(TooBig::class.java) { read((1..5_001).joinToString("") { """<A HREF="https://shop.example/$it">$it</A>""" }) }
+        assertThrows(TooBig::class.java) { read("""<H3 DATA-CELEBRATIONS="${(1..51).joinToString(";") { "OTHER,,,$it" }}">Ana</H3>""") }
+        assertThrows(TooBig::class.java) { read(" ".repeat(25 * 1024 * 1024 + 1)) }
     }
 
     @Test fun rubbishIsNotAnError() = assertEquals(Data(), parseBookmarks("not <bookmarks"))

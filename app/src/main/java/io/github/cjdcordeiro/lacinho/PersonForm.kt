@@ -119,7 +119,7 @@ fun PersonForm(id: String?, back: () -> Unit) {
         }
         if (photoFailed) ErrorText("That photo couldn't be read. Try another one.")
         OutlinedTextField(
-            name, { name = it.replace("\n", "") }, Modifier.fillMaxWidth(),
+            name, { name = it.replace("\n", "").take(MAX_TEXT) }, Modifier.fillMaxWidth(),
             label = { Text("Name") }, singleLine = true, isError = showProblems && name.isBlank(),
             supportingText = if (showProblems && name.isBlank()) ({ Text("Enter a name") }) else null,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
@@ -171,7 +171,7 @@ private fun DateFields(draft: Draft, showProblem: Boolean, onChange: (Draft) -> 
         IconAction(R.drawable.ic_close, "Remove ${draft.occasion.label}", onRemove)
     }
     if (draft.occasion == Occasion.OTHER) OutlinedTextField(
-        draft.name, { onChange(draft.copy(name = it)) }, Modifier.fillMaxWidth(),
+        draft.name, { onChange(draft.copy(name = it.take(MAX_TEXT))) }, Modifier.fillMaxWidth(),
         label = { Text("Celebration name") }, singleLine = true,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
     )

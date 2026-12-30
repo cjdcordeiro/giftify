@@ -44,7 +44,8 @@ class ReminderReceiver : BroadcastReceiver() {
         val prefs = context.getSharedPreferences("reminders", Context.MODE_PRIVATE)
         val today = LocalDate.now()
         val lastCheck = prefs.getString("lastCheck", null)?.let(LocalDate::parse) ?: today.minusDays(1)
-        dueReminders(Store.data, lastCheck, today).forEach { notify(context, it, today) }
+        // Android shows at most 50 notifications from one app.
+        dueReminders(Store.data, lastCheck, today).take(50).forEach { notify(context, it, today) }
         prefs.edit().putString("lastCheck", today.toString()).apply()
     }
 }

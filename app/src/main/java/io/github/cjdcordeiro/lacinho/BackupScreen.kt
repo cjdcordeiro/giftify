@@ -28,7 +28,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 const val GOOGLE_BACKUP =
     "Android saves Lacinho's list in your phone's Google backup, usually once a day. " +
@@ -48,17 +50,20 @@ fun BackupScreen(back: () -> Unit) {
         )
     }
     val loadCopy = rememberLauncherForActivityResult(OpenDocument()) { uri ->
-        if (uri != null) say(
-            runCatching {
-                val loaded = parseBookmarks(context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }.decodeToString())
+        if (uri != null) scope.launch {
+            val result = runCatching {
+                val loaded = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)!!.use(::readCopy) }
                 require(loaded != Data())
-                Store.update { merge(loaded) }
+                Store.update { merge(loaded).checkSize() }
                 loaded
-            }.fold(
-                { "Loaded ${if (it.people.size == 1) "1 person" else "${it.people.size} people"} and ${ideasSaved(it.gifts.size).lowercase()}" },
-                { "No bookmarks found in that file" },
-            ),
-        )
+            }
+            say(
+                result.fold(
+                    { "Loaded ${if (it.people.size == 1) "1 person" else "${it.people.size} people"} and ${ideasSaved(it.gifts.size).lowercase()}" },
+                    { if (it is TooBig) "That's more than Lacinho can hold. Nothing was loaded." else "No bookmarks found in that file" },
+                ),
+            )
+        }
     }
 
     Scaffold(topBar = { PageBar(back) }, snackbarHost = { SnackbarHost(messages) }) { insets ->

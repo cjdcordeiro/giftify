@@ -35,8 +35,8 @@ class MainActivity : ComponentActivity() {
         // Reopening from recents replays the old intent.
         intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 -> null
         intent.action == Intent.ACTION_SEND -> Route.GiftForm(
-            shared = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty(),
-            sharedTitle = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty(),
+            shared = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty().take(MAX_URL + 1_000),
+            sharedTitle = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty().take(MAX_TEXT),
         )
         else -> intent.getStringExtra(EXTRA_PERSON)?.let { Route.Person(it) }
     }

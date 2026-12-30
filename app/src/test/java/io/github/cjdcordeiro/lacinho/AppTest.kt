@@ -162,6 +162,31 @@ class AppTest {
         assertEquals("Secret thing", Store.data.gifts.single().name)
     }
 
+    @Test fun aPageThatBreaksTheReaderIsJustUnreadable() {
+        val deep = "[".repeat(200_000)
+        fetchPage = { parsePage(org.jsoup.Jsoup.parse("""<script type="application/ld+json">$deep</script>""", it)); throw StackOverflowError() }
+        share("https://shop.example/secret").use {
+            ui.waitUntil(5_000) { ui.onAllNodes(hasText("Type the name yourself", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        }
+    }
+
+    @Test fun aCrowdedDayStillOpens() {
+        val christmas = listOf(Celebration(Occasion.CHRISTMAS), Celebration(Occasion.HANUKKAH))
+        Store.update { Data((1..500).map { Person(name = "$it " + "long name ".repeat(29), celebrations = christmas) }) }
+        launch().use {
+            ui.onAllNodes(hasText("long name", substring = true))[0].assertIsDisplayed()
+            it.screenshot("timeline-crowded")
+        }
+    }
+
+    @Test fun onlySmallPicturesAreUnpacked() {
+        fun png(px: Int) = java.io.ByteArrayOutputStream().also { Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+            .let { "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(it.toByteArray()) }
+        assertTrue(readPicture(png(256)) != null)
+        assertNull(readPicture(png(3_000)))
+        assertTrue(readPicture(picture()) != null)
+    }
+
     @Test fun unreadablePageIsNamedByItsTitleOrAddress() {
         val link = "https://shop.example/listing/123/blue-ceramic-mug"
         share(link).use {

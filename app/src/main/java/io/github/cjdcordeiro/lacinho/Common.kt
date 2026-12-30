@@ -68,12 +68,16 @@ import java.util.Locale
 fun LocalDate.format(pattern: String): String = format(DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH))
 
 @Composable
-fun rememberPicture(dataUri: String?): ImageBitmap? = remember(dataUri) {
-    runCatching {
-        val bytes = Base64.decode(dataUri!!.substringAfter("base64,"), Base64.DEFAULT)
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size).asImageBitmap()
-    }.getOrNull()
-}
+fun rememberPicture(dataUri: String?): ImageBitmap? = remember(dataUri) { readPicture(dataUri) }
+
+/** Stored pictures are small. A loaded file can claim anything, so check the size before unpacking one. */
+fun readPicture(dataUri: String?): ImageBitmap? = runCatching {
+    val bytes = Base64.decode(dataUri!!.substringAfter("base64,"), Base64.DEFAULT)
+    val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, size)
+    require(maxOf(size.outWidth, size.outHeight) <= 1024)
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size).asImageBitmap()
+}.getOrNull()
 
 /** A round photo, or the first letter of the name. */
 @Composable

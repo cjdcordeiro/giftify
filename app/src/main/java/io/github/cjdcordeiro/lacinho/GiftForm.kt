@@ -55,7 +55,7 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
             fetchPage(url)
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (_: Throwable) { // a badly nested page can overflow the stack
             null
         }
         if (!typedName) name = (page?.name ?: route.sharedTitle.takeIf { url == sharedUrl && it.isNotBlank() } ?: nameFromUrl(url)).orEmpty().oneLine()
@@ -99,12 +99,12 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
         }
         OutlinedTextField(
             name, { name = it.oneLine(); typedName = it.isNotBlank() }, Modifier.fillMaxWidth(),
-            label = { Text("Gift name") }, isError = showProblems && name.isBlank(),
+            label = { Text("Gift name") }, isError = showProblems && name.isBlank(), maxLines = 5,
             supportingText = if (showProblems && name.isBlank()) ({ Text("Enter a name") }) else null,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
         OutlinedTextField(
-            price, { price = it; typedPrice = it.isNotBlank() }, Modifier.fillMaxWidth(),
+            price, { price = it.take(MAX_TEXT); typedPrice = it.isNotBlank() }, Modifier.fillMaxWidth(),
             label = { Text("Price (optional)") }, singleLine = true,
         )
         Choice(
@@ -124,4 +124,4 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
 
 private const val NOBODY = "Not decided yet"
 
-private fun String.oneLine() = replace(Regex("""\s*\n\s*"""), " ")
+private fun String.oneLine() = take(MAX_TEXT).replace(Regex("""\s*\n\s*"""), " ")

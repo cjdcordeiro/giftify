@@ -19,9 +19,10 @@ import java.nio.ByteBuffer
 data class Page(val name: String?, val price: String?, val image: String?)
 
 /** The first web address in some text, since apps often share "Look at this! https://..." */
-fun findUrl(text: String): String? =
+fun findUrl(text: String): String? = (
     Regex("""https?://[^\s<>"]+""", RegexOption.IGNORE_CASE).find(text)?.value?.trimEnd('.', ',', ')', '!', '?', ';')
-        ?: text.trim().takeIf { Regex("""([\w-]+\.)+[a-z]{2,}(/\S*)?""", RegexOption.IGNORE_CASE).matches(it) }?.let { "https://$it" }
+        ?: text.trim().takeIf { Regex("""([\w-]+\.){1,10}[a-z]{2,}(/\S*)?""", RegexOption.IGNORE_CASE).matches(it) }?.let { "https://$it" }
+    )?.takeIf { it.length <= MAX_URL }
 
 fun parsePage(doc: Document): Page {
     fun meta(vararg names: String) = names.firstNotNullOfOrNull { n ->
@@ -41,10 +42,10 @@ fun parsePage(doc: Document): Page {
         ?: doc.selectFirst("[itemprop=priceCurrency]")?.let { it.attr("content").ifEmpty { it.text() } }
 
     return Page(
-        name = product?.text("name")?.let { Jsoup.parse(it).text() }
+        name = (product?.text("name")?.let { Jsoup.parse(it).text() }
             ?: meta("og:title", "twitter:title")
-            ?: doc.title().trim().ifEmpty { null },
-        price = amount?.let { if (it.any(Char::isDigit)) "$it ${currency.orEmpty()}".trim() else null },
+            ?: doc.title().trim().ifEmpty { null })?.take(MAX_TEXT),
+        price = amount?.let { if (it.any(Char::isDigit)) "$it ${currency.orEmpty()}".trim().take(MAX_TEXT) else null },
         image = (product?.text("image") ?: meta("og:image:secure_url", "og:image", "twitter:image"))
             ?.let { org.jsoup.internal.StringUtil.resolve(doc.baseUri(), it) }?.ifEmpty { null },
     )

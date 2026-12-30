@@ -183,9 +183,12 @@ data class Data(val people: List<Person> = emptyList(), val gifts: List<Gift> = 
     fun giftsFor(personId: String?) = gifts.filter { it.personId == personId }
 
     /** Everyone's next celebrations, soonest first. */
-    fun upcoming(from: LocalDate): List<Upcoming> = people
-        .flatMap { p -> p.celebrations.mapNotNull { c -> c.next(from)?.let { Upcoming(p, c, it) } } }
-        .sortedWith(compareBy({ it.date }, { it.person.name.lowercase() }))
+    fun upcoming(from: LocalDate): List<Upcoming> {
+        val next = people.flatMap { it.celebrations }.distinct().associateWith { it.next(from) } // walking a calendar is slow
+        return people
+            .flatMap { p -> p.celebrations.mapNotNull { c -> next[c]?.let { Upcoming(p, c, it) } } }
+            .sortedWith(compareBy({ it.date }, { it.person.name.lowercase() }))
+    }
 
     fun withPerson(p: Person) =
         copy(people = if (person(p.id) == null) people + p else people.map { if (it.id == p.id) p else it })

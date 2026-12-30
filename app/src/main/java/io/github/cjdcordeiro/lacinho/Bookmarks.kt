@@ -3,9 +3,12 @@ package io.github.cjdcordeiro.lacinho
 import android.net.Uri
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.time.MonthDay
+import java.time.Year
 
 /*
  * Everything the app knows lives in one Netscape bookmark file, the format every browser imports.
@@ -13,6 +16,32 @@ import java.time.MonthDay
  */
 
 private const val SEARCH = "https://www.google.com/search?udm=28&q="
+
+// Files and pages come from strangers. These limits are far above real use and keep the screens working.
+const val MAX_TEXT = 300
+const val MAX_URL = 4_000
+private const val MAX_ID = 64
+private const val MAX_PICTURE = 200_000 // a thumbnail() is far smaller
+private const val MAX_FILE = 25 * 1024 * 1024 // also the most that Google backup keeps
+
+class TooBig : Exception()
+
+/** Reads a file the user picked. Too much is refused, not cut, so nothing goes missing quietly. */
+fun readCopy(input: InputStream): Data {
+    val bytes = ByteArrayOutputStream()
+    val buffer = ByteArray(64 * 1024)
+    while (true) {
+        val n = input.read(buffer)
+        if (n < 0) break
+        bytes.write(buffer, 0, n)
+        if (bytes.size() > MAX_FILE) throw TooBig()
+    }
+    return parseBookmarks(bytes.toByteArray().decodeToString()).checkSize()
+}
+
+fun Data.checkSize() = apply {
+    if (people.size > 500 || gifts.size > 5_000 || people.any { it.celebrations.size > 50 }) throw TooBig()
+}
 
 /** Google's Shopping results for this gift. */
 fun searchUrl(giftName: String) = SEARCH + URLEncoder.encode(giftName, "UTF-8")
@@ -46,12 +75,14 @@ private fun encode(c: Celebration) =
     listOf(c.occasion.name, c.day ?: "", c.year ?: "", URLEncoder.encode(c.name ?: "", "UTF-8")).joinToString(",")
 
 private fun decode(s: String): Celebration? = runCatching {
-    val (occasion, day, year, name) = s.split(",")
+    val (kind, day, year, name) = s.split(",")
+    val occasion = Occasion.valueOf(kind)
+    if (!occasion.asksDate) return Celebration(occasion)
     Celebration(
-        Occasion.valueOf(occasion),
+        occasion,
         day.ifEmpty { null }?.let(MonthDay::parse),
-        year.toIntOrNull(),
-        URLDecoder.decode(name, "UTF-8").ifEmpty { null },
+        year.toIntOrNull()?.takeIf { it in 1900..Year.now().value },
+        URLDecoder.decode(name, "UTF-8").take(MAX_TEXT).ifEmpty { null },
     )
 }.getOrNull()
 
@@ -63,22 +94,22 @@ fun parseBookmarks(html: String): Data {
     val gifts = mutableListOf<Gift>()
     fun addGifts(personId: String?, elements: List<Element>?) = elements.orEmpty().forEach { a ->
         val url = a.attr("href")
-        val name = a.text().ifBlank { url }
+        val name = a.text().ifBlank { url }.take(MAX_TEXT)
         gifts += Gift(
             personId = personId,
             name = name,
             url = url.takeIf { isWebUrl(it) && !it.startsWith(SEARCH) },
-            price = a.attr("data-price").ifEmpty { null },
-            image = a.attr("icon").takeIf { it.startsWith("data:image/") },
+            price = a.attr("data-price").take(MAX_TEXT).ifEmpty { null },
+            image = picture(a.attr("icon")),
         )
     }
     for (folder in doc.select("h3")) {
         if (!folder.hasAttr("data-celebrations") && folder !in links) continue
         val person = Person(
-            id = folder.attr("data-id").ifEmpty { newId() },
-            name = folder.text(),
-            celebrations = folder.attr("data-celebrations").split(";").mapNotNull(::decode),
-            photo = folder.attr("data-photo").takeIf { it.startsWith("data:image/") },
+            id = folder.attr("data-id").takeIf { it.length in 1..MAX_ID } ?: newId(),
+            name = folder.text().take(MAX_TEXT),
+            celebrations = folder.attr("data-celebrations").split(";").mapNotNull(::decode).distinct(),
+            photo = picture(folder.attr("data-photo")),
         )
         people += person
         addGifts(person.id, links[folder])
@@ -87,8 +118,11 @@ fun parseBookmarks(html: String): Data {
     return Data(people, gifts)
 }
 
+private fun picture(uri: String) = uri.takeIf { it.startsWith("data:image/") && it.length <= MAX_PICTURE }
+
 private fun folderOf(link: Element): Element? = link.parents()
     .firstOrNull { it.normalName() == "dl" }
     ?.previousElementSibling()?.takeIf { it.normalName() == "h3" }
 
-fun isWebUrl(url: String) = Uri.parse(url).let { it.scheme?.lowercase() in setOf("http", "https") && !it.host.isNullOrEmpty() }
+fun isWebUrl(url: String) = url.length <= MAX_URL &&
+    Uri.parse(url).let { it.scheme?.lowercase() in setOf("http", "https") && !it.host.isNullOrEmpty() }
