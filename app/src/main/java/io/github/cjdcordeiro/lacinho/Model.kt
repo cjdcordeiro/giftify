@@ -1,0 +1,228 @@
+package io.github.cjdcordeiro.lacinho
+
+import android.icu.util.HebrewCalendar
+import android.icu.util.TimeZone
+import java.io.Serializable
+import java.time.DayOfWeek.SUNDAY
+import java.time.LocalDate
+import java.time.Month
+import java.time.Month.*
+import java.time.MonthDay
+import java.time.Period
+import java.time.ZoneOffset
+import java.time.chrono.HijrahDate
+import java.time.temporal.ChronoField
+import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters.dayOfWeekInMonth
+import java.time.temporal.TemporalAdjusters.lastInMonth
+import java.util.Locale
+import java.util.UUID
+
+fun newId() = UUID.randomUUID().toString()
+
+data class Person(
+    val id: String = newId(),
+    val name: String,
+    val celebrations: List<Celebration>,
+    val photo: String? = null, // a small image as a data: URI
+)
+
+data class Gift(
+    val id: String = newId(),
+    val personId: String?, // null: an idea that isn't for anyone yet
+    val name: String,
+    val url: String? = null,
+    val price: String? = null,
+    val image: String? = null, // a small image as a data: URI
+)
+
+/** [asksDate] marks the occasions whose day only the user knows. */
+enum class Occasion(val label: String, val asksDate: Boolean = false) {
+    BIRTHDAY("Birthday", true),
+    CHRISTMAS("Christmas"),
+    VALENTINES("Valentine's Day"),
+    MOTHERS_DAY("Mother's Day"),
+    FATHERS_DAY("Father's Day"),
+    ANNIVERSARY("Anniversary", true),
+    NAME_DAY("Name day", true),
+    EASTER("Easter"),
+    NEW_YEAR("New Year"),
+    THREE_KINGS("Three Kings' Day"),
+    WOMENS_DAY("Women's Day"),
+    CHILDRENS_DAY("Children's Day"),
+    HALLOWEEN("Halloween"),
+    ST_NICHOLAS("St Nicholas"),
+    HANUKKAH("Hanukkah"),
+    EID_AL_FITR("Eid al-Fitr"),
+    EID_AL_ADHA("Eid al-Adha"),
+    DIWALI("Diwali"),
+    LUNAR_NEW_YEAR("Lunar New Year"),
+    OTHER("Other", true),
+}
+
+data class Celebration(
+    val occasion: Occasion,
+    val day: MonthDay? = null,
+    val year: Int? = null, // birth year, only for birthdays
+    val name: String? = null, // only for OTHER
+) : Serializable {
+    val label get() = name ?: occasion.label
+
+    /** The next time this happens, [from] included. Null when the date isn't known. */
+    fun next(from: LocalDate, country: String = Locale.getDefault().country): LocalDate? =
+        if (day != null) yearly(from) { day.atYear(it) } else occasion.next(from, country)
+
+    fun age(on: LocalDate): Int? {
+        if (occasion != Occasion.BIRTHDAY || day == null || year == null) return null
+        return Period.between(day.atYear(year), on).years.takeIf { it >= 0 }
+    }
+}
+
+private fun yearly(from: LocalDate, dateIn: (Int) -> LocalDate?): LocalDate? =
+    (from.year..from.year + 1).firstNotNullOfOrNull { y -> dateIn(y)?.takeIf { it >= from } }
+
+/** For calendars that drift against ours: walk forward to the first day that matches. */
+private fun firstDay(from: LocalDate, matches: (LocalDate) -> Boolean): LocalDate? =
+    generateSequence(from) { it.plusDays(1) }.take(400).firstOrNull(matches)
+
+private fun Occasion.next(from: LocalDate, country: String): LocalDate? = when (this) {
+    Occasion.CHRISTMAS -> yearly(from) { LocalDate.of(it, 12, 25) }
+    Occasion.VALENTINES -> yearly(from) { LocalDate.of(it, 2, 14) }
+    Occasion.NEW_YEAR -> yearly(from) { LocalDate.of(it, 1, 1) }
+    Occasion.THREE_KINGS -> yearly(from) { LocalDate.of(it, 1, 6) }
+    Occasion.WOMENS_DAY -> yearly(from) { LocalDate.of(it, 3, 8) }
+    Occasion.CHILDRENS_DAY -> yearly(from) { LocalDate.of(it, 6, 1) }
+    Occasion.HALLOWEEN -> yearly(from) { LocalDate.of(it, 10, 31) }
+    Occasion.ST_NICHOLAS -> yearly(from) { LocalDate.of(it, 12, 6) }
+    Occasion.EASTER -> yearly(from, ::easter)
+    Occasion.MOTHERS_DAY -> yearly(from) { mothersDay(it, country) }
+    Occasion.FATHERS_DAY -> yearly(from) { fathersDay(it, country) }
+    // Hanukkah starts on the evening before 25 Kislev.
+    Occasion.HANUKKAH -> HebrewCalendar(TimeZone.getTimeZone("UTC")).let { c ->
+        firstDay(from) {
+            c.timeInMillis = it.atTime(12, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+            c.get(HebrewCalendar.MONTH) == HebrewCalendar.KISLEV && c.get(HebrewCalendar.DAY_OF_MONTH) == 24
+        }
+    }
+    // Umm al-Qura calendar; countries that sight the moon can differ by a day.
+    Occasion.EID_AL_FITR -> firstDay(from) { it.isHijri(10, 1) }
+    Occasion.EID_AL_ADHA -> firstDay(from) { it.isHijri(12, 10) }
+    Occasion.LUNAR_NEW_YEAR -> lunarNewYear.firstOrNull { it >= from }
+    Occasion.DIWALI -> diwali.firstOrNull { it >= from }
+    Occasion.BIRTHDAY, Occasion.ANNIVERSARY, Occasion.NAME_DAY, Occasion.OTHER -> null
+}
+
+private fun LocalDate.isHijri(month: Int, day: Int) = HijrahDate.from(this).let {
+    it.get(ChronoField.MONTH_OF_YEAR) == month && it.get(ChronoField.DAY_OF_MONTH) == day
+}
+
+// shortcut: Android has no Hindu calendar and its Chinese one is a day off in 2027, extend these lists before 2035 ends.
+private val lunarNewYear = listOf(
+    "2026-02-17", "2027-02-06", "2028-01-26", "2029-02-13", "2030-02-03", "2031-01-23",
+    "2032-02-11", "2033-01-31", "2034-02-19", "2035-02-08", "2036-01-28",
+).map(LocalDate::parse)
+private val diwali = listOf(
+    "2026-11-08", "2027-10-29", "2028-10-17", "2029-11-05", "2030-10-26",
+    "2031-11-14", "2032-11-02", "2033-10-22", "2034-11-10", "2035-10-30",
+).map(LocalDate::parse)
+
+/** Western Easter Sunday (anonymous Gregorian algorithm). */
+internal fun easter(year: Int): LocalDate {
+    val a = year % 19
+    val b = year / 100
+    val c = year % 100
+    val h = (19 * a + b - b / 4 - (b - (b + 8) / 25 + 1) / 3 + 15) % 30
+    val l = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7
+    val m = (a + 11 * h + 22 * l) / 451
+    val n = h + l - 7 * m + 114
+    return LocalDate.of(year, n / 31, n % 31 + 1)
+}
+
+private fun sunday(year: Int, month: Month, nth: Int) =
+    LocalDate.of(year, month, 1).with(dayOfWeekInMonth(nth, SUNDAY))
+
+private fun lastSunday(year: Int, month: Month) =
+    LocalDate.of(year, month, 1).with(lastInMonth(SUNDAY))
+
+// shortcut: countries not listed get the most common date, add them here when someone needs one.
+private fun mothersDay(year: Int, country: String): LocalDate = when (country) {
+    "PT", "ES", "HU", "LT", "RO" -> sunday(year, MAY, 1)
+    "GB", "IE" -> easter(year).minusDays(21)
+    "FR" -> lastSunday(year, MAY).let { if (it == easter(year).plusDays(49)) it.plusDays(7) else it }
+    "SE", "DO" -> lastSunday(year, MAY)
+    "MX", "SV", "GT" -> LocalDate.of(year, MAY, 10)
+    "PL" -> LocalDate.of(year, MAY, 26)
+    "LU" -> sunday(year, JUNE, 2)
+    "AR" -> sunday(year, OCTOBER, 3)
+    "NO" -> sunday(year, FEBRUARY, 2)
+    else -> sunday(year, MAY, 2)
+}
+
+private fun fathersDay(year: Int, country: String): LocalDate = when (country) {
+    "PT", "ES", "IT", "HN" -> LocalDate.of(year, MARCH, 19)
+    "CH", "LT" -> sunday(year, JUNE, 1)
+    "AT", "BE" -> sunday(year, JUNE, 2)
+    "DE" -> easter(year).plusDays(39) // Ascension Day
+    "RO" -> sunday(year, MAY, 2)
+    "DK" -> LocalDate.of(year, JUNE, 5)
+    "PL" -> LocalDate.of(year, JUNE, 23)
+    "BR" -> sunday(year, AUGUST, 2)
+    "AU", "NZ" -> sunday(year, SEPTEMBER, 1)
+    "LU" -> sunday(year, OCTOBER, 1)
+    "SE", "NO", "FI", "EE", "IS" -> sunday(year, NOVEMBER, 2)
+    else -> sunday(year, JUNE, 3)
+}
+
+data class Upcoming(val person: Person, val celebration: Celebration, val date: LocalDate) {
+    /** The age being reached that day. */
+    val turning get() = celebration.age(date)
+}
+
+data class Data(val people: List<Person> = emptyList(), val gifts: List<Gift> = emptyList()) {
+    fun person(id: String?) = people.find { it.id == id }
+    fun giftsFor(personId: String?) = gifts.filter { it.personId == personId }
+
+    /** Everyone's next celebrations, soonest first. */
+    fun upcoming(from: LocalDate): List<Upcoming> = people
+        .flatMap { p -> p.celebrations.mapNotNull { c -> c.next(from)?.let { Upcoming(p, c, it) } } }
+        .sortedWith(compareBy({ it.date }, { it.person.name.lowercase() }))
+
+    fun withPerson(p: Person) =
+        copy(people = if (person(p.id) == null) people + p else people.map { if (it.id == p.id) p else it })
+
+    fun withGift(g: Gift) =
+        copy(gifts = if (gifts.none { it.id == g.id }) gifts + g else gifts.map { if (it.id == g.id) g else it })
+
+    fun withoutPerson(id: String) =
+        Data(people.filter { it.id != id }, gifts.filter { it.personId != id })
+
+    fun withoutGift(id: String) = copy(gifts = gifts.filter { it.id != id })
+
+    /** Adds everything from [other] that isn't here yet. Never removes or overwrites. */
+    fun merge(other: Data): Data {
+        var result = this
+        val ids = mutableMapOf<String?, String?>()
+        for (p in other.people) {
+            val mine = result.person(p.id) ?: result.people.find { it.name.equals(p.name, ignoreCase = true) }
+            ids[p.id] = mine?.id ?: p.id
+            result = result.withPerson(
+                mine?.copy(
+                    celebrations = (mine.celebrations + p.celebrations).distinct(),
+                    photo = mine.photo ?: p.photo,
+                ) ?: p,
+            )
+        }
+        for (g in other.gifts.map { it.copy(personId = ids[it.personId]) }) {
+            if (result.gifts.none { it.personId == g.personId && it.name == g.name && it.url == g.url }) {
+                result = result.copy(gifts = result.gifts + g)
+            }
+        }
+        return result
+    }
+}
+
+fun countdown(today: LocalDate, date: LocalDate): String = when (val days = ChronoUnit.DAYS.between(today, date)) {
+    0L -> "today"
+    1L -> "tomorrow"
+    else -> "in $days days"
+}

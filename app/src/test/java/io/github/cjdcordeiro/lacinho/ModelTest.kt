@@ -1,0 +1,87 @@
+package io.github.cjdcordeiro.lacinho
+
+import io.github.cjdcordeiro.lacinho.Occasion.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.time.LocalDate
+import java.time.MonthDay
+
+@RunWith(RobolectricTestRunner::class)
+class ModelTest {
+    private val today = LocalDate.of(2027, 1, 10)
+    private fun next(o: Occasion, country: String = "US", from: LocalDate = today) =
+        Celebration(o).next(from, country).toString()
+
+    @Test fun yearlyDatesRollOver() {
+        assertEquals("2027-12-25", next(CHRISTMAS))
+        assertEquals("2028-01-01", next(NEW_YEAR))
+        assertEquals("2027-01-10", Celebration(OTHER, MonthDay.of(1, 10), name = "Today").next(today).toString())
+        assertEquals("2028-01-09", Celebration(OTHER, MonthDay.of(1, 9), name = "Gone").next(today).toString())
+    }
+
+    @Test fun movingDatesAreRight() {
+        assertEquals("2027-03-28", next(EASTER))
+        assertEquals("2027-02-06", next(LUNAR_NEW_YEAR))
+        assertEquals("2027-12-24", next(HANUKKAH))
+        assertEquals("2026-12-04", next(HANUKKAH, from = LocalDate.of(2026, 1, 1)))
+        assertEquals("2027-03-09", next(EID_AL_FITR))
+        assertEquals("2027-05-16", next(EID_AL_ADHA))
+        assertEquals("2027-10-29", next(DIWALI))
+    }
+
+    @Test fun parentsDaysFollowTheCountry() {
+        assertEquals("2027-05-02", next(MOTHERS_DAY, "PT"))
+        assertEquals("2027-05-09", next(MOTHERS_DAY, "CH"))
+        assertEquals("2027-03-07", next(MOTHERS_DAY, "GB"))
+        assertEquals("2027-05-30", next(MOTHERS_DAY, "FR"))
+        assertEquals("2027-03-19", next(FATHERS_DAY, "PT"))
+        assertEquals("2027-06-06", next(FATHERS_DAY, "CH"))
+        assertEquals("2027-06-20", next(FATHERS_DAY, "US"))
+    }
+
+    @Test fun everyOccasionHasADateUnlessItAsksForOne() {
+        entries.forEach { assertEquals(it.name, it.asksDate, Celebration(it).next(today) == null) }
+    }
+
+    @Test fun leapDayBirthday() {
+        val c = Celebration(BIRTHDAY, MonthDay.of(2, 29), 2000)
+        assertEquals("2027-02-28", c.next(today).toString())
+        assertEquals("2028-02-29", c.next(LocalDate.of(2028, 1, 1)).toString())
+    }
+
+    @Test fun ageNeedsABirthYear() {
+        val c = Celebration(BIRTHDAY, MonthDay.of(5, 12), 1990)
+        assertEquals(36, c.age(today))
+        assertEquals(37, c.age(LocalDate.of(2027, 5, 12)))
+        assertNull(c.copy(year = null).age(today))
+    }
+
+    @Test fun timelineIsSoonestFirst() {
+        val ana = Person(name = "Ana", celebrations = listOf(Celebration(CHRISTMAS), Celebration(BIRTHDAY, MonthDay.of(5, 12))))
+        val rui = Person(name = "Rui", celebrations = listOf(Celebration(CHRISTMAS), Celebration(VALENTINES)))
+        assertEquals(
+            listOf("Rui 2027-02-14", "Ana 2027-05-12", "Ana 2027-12-25", "Rui 2027-12-25"),
+            Data(listOf(rui, ana)).upcoming(today).map { "${it.person.name} ${it.date}" },
+        )
+    }
+
+    @Test fun mergeAddsWithoutDuplicating() {
+        val ana = Person(id = "a", name = "Ana", celebrations = listOf(Celebration(CHRISTMAS)))
+        val mine = Data(listOf(ana), listOf(Gift(personId = "a", name = "Scarf")))
+        val other = Data(
+            listOf(Person(id = "x", name = "ana", celebrations = listOf(Celebration(EASTER))), Person(id = "r", name = "Rui", celebrations = emptyList())),
+            listOf(Gift(personId = "x", name = "Scarf"), Gift(personId = "x", name = "Book"), Gift(personId = null, name = "Mug")),
+        )
+        val merged = mine.merge(other)
+        assertEquals(listOf("Ana", "Rui"), merged.people.map { it.name })
+        assertEquals(listOf(CHRISTMAS, EASTER), merged.person("a")!!.celebrations.map { it.occasion })
+        assertEquals(listOf("Scarf", "Book"), merged.giftsFor("a").map { it.name })
+        assertEquals(listOf("Mug"), merged.giftsFor(null).map { it.name })
+        assertEquals(merged, merged.merge(other))
+        assertTrue(merged.withoutPerson("a").giftsFor("a").isEmpty())
+    }
+}
