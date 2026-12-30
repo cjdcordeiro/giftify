@@ -2,12 +2,15 @@ package io.github.cjdcordeiro.lacinho
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,7 +26,43 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) requested = routeFor(intent)
-        setContent { LacinhoTheme { LacinhoApp(requested) { requested = null } } }
+        setContent {
+            // Keeps the list out of recent apps and screenshots.
+            val secret = Lock.enabled
+            SideEffect { window.setFlags(if (secret) FLAG_SECURE else 0, FLAG_SECURE) }
+            val kept = rememberSaveableStateHolder() // what was being typed, for after unlocking
+            LacinhoTheme {
+                if (Lock.closed) LockScreen() else kept.SaveableStateProvider("app") { LacinhoApp(requested) { requested = null } }
+            }
+        }
+    }
+
+    /** When a photo or file picker was opened. Coming back from one soon doesn't need unlocking. */
+    private var pickingSince: Long? = null
+
+    @Deprecated("Everything that returns an answer still passes through here")
+    @Suppress("DEPRECATION")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        if (requestCode >= 0) pickingSince = SystemClock.elapsedRealtime()
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    @Deprecated("Everything that returns an answer still passes through here")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        pickingSince = null // an answer can come without this screen ever having stopped
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (pickingSince == null && !isChangingConfigurations) Lock.close()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        pickingSince?.let { if (SystemClock.elapsedRealtime() - it > 60_000) Lock.close() }
+        pickingSince = null
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -55,8 +94,8 @@ sealed interface Route : Serializable {
         val sharedTitle: String = "",
         private val key: String = newId(), // keeps two shares in a row apart
     ) : Route
-    data object Backup : Route {
-        private fun readResolve(): Any = Backup
+    data object Settings : Route {
+        private fun readResolve(): Any = Settings
     }
 }
 
@@ -85,7 +124,7 @@ fun LacinhoApp(requested: Route?, onRequestHandled: () -> Unit) {
             is Route.Person -> PersonScreen(route.id, ::open, ::back)
             is Route.PersonForm -> PersonForm(route.id, ::back)
             is Route.GiftForm -> GiftForm(route, ::back)
-            Route.Backup -> BackupScreen(::back)
+            Route.Settings -> SettingsScreen(::back)
         }
     }
 }

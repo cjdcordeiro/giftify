@@ -79,12 +79,19 @@ fun TimelineScreen(open: (Route) -> Unit) {
 
     Scaffold(
         topBar = {
-            if (!empty) Header { open(Route.Backup) }
+            if (!empty) Header { open(Route.Settings) }
         },
         floatingActionButton = { if (!empty) AddButton(open) },
     ) { insets ->
         if (empty) {
-            Welcome(open)
+            Box {
+                Cover(
+                    "Who do you give gifts to?",
+                    "Add a person and the days you celebrate together. Then save gift ideas as they come to you.",
+                    "Add a person",
+                ) { open(Route.PersonForm()) }
+                Box(Modifier.fillMaxWidth().safeTop()) { SettingsAction { open(Route.Settings) } }
+            }
             return@Scaffold
         }
         LazyColumn(
@@ -188,15 +195,15 @@ private fun Logo(height: Dp, modifier: Modifier = Modifier) = Image(
 
 /** The timeline's ribbon loops into the name here, so the logo stays above it while the list scrolls. */
 @Composable
-private fun Header(onBackup: () -> Unit) = Box(Modifier.fillMaxWidth().background(headerColor()).safeTop().padding(top = 12.dp)) {
+private fun Header(onSettings: () -> Unit) = Box(Modifier.fillMaxWidth().background(headerColor()).safeTop().padding(top = 12.dp)) {
     val height = BAND * 10
     Logo(height, Modifier.padding(start = DATE_WIDTH + RIBBON_WIDTH / 2 - height * 0.3f))
-    BackupAction(onBackup)
+    SettingsAction(onSettings)
 }
 
 @Composable
-private fun BoxScope.BackupAction(onClick: () -> Unit) = Box(Modifier.align(Alignment.TopEnd).padding(end = 4.dp)) {
-    CompositionLocalProvider(LocalContentColor provides Color.White) { IconAction(R.drawable.ic_backup, "Backup", onClick) }
+private fun BoxScope.SettingsAction(onClick: () -> Unit) = Box(Modifier.align(Alignment.TopEnd).padding(end = 4.dp)) {
+    CompositionLocalProvider(LocalContentColor provides Color.White) { IconAction(R.drawable.ic_settings, "Settings", onClick) }
 }
 
 @Composable
@@ -242,9 +249,10 @@ private fun AddButton(open: (Route) -> Unit) {
     }
 }
 
-/** The first thing anyone sees: the ribbon comes up from the bottom of the page and writes the name. */
+/** The first page, and the locked one: the ribbon comes up from the bottom of the page and writes the name. */
 @Composable
-private fun Welcome(open: (Route) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(headerColor())) {
+fun Cover(title: String, text: String, action: String, onAction: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(headerColor())) {
+    LightStatusBarIcons()
     val logo = 180.dp
     val band = logo * 0.1f
     val ribbon = 56.dp // to the middle of it
@@ -258,18 +266,16 @@ private fun Welcome(open: (Route) -> Unit) = BoxWithConstraints(Modifier.fillMax
                 ribbon((ribbon - band / 2).toPx(), band.toPx(), 0, fold = 70.dp.toPx())
             }
             Column(Modifier.weight(1f).padding(start = 20.dp, end = 28.dp, top = 48.dp).safeBottom().padding(bottom = 32.dp)) {
-                Text("Who do you give gifts to?", color = Color.White, style = MaterialTheme.typography.headlineLarge)
+                Text(title, color = Color.White, style = MaterialTheme.typography.headlineLarge)
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "Add a person and the days you celebrate together. Then save gift ideas as they come to you.",
-                    color = Color(0xFFD3D6E8), style = MaterialTheme.typography.bodyLarge,
+                    text, color = Color(0xFFD3D6E8), style = MaterialTheme.typography.bodyLarge,
                 )
                 Spacer(Modifier.height(28.dp))
-                Button({ open(Route.PersonForm()) }, colors = ButtonDefaults.buttonColors(Marigold, Midnight)) {
-                    Text("Add a person", Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                Button(onAction, colors = ButtonDefaults.buttonColors(Marigold, Midnight)) {
+                    Text(action, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
                 }
             }
         }
     }
-    Box(Modifier.fillMaxWidth().safeTop()) { BackupAction { open(Route.Backup) } }
 }

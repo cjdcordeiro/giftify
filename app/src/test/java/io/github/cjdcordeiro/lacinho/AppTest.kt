@@ -1,12 +1,15 @@
 package io.github.cjdcordeiro.lacinho
 
 import android.Manifest
+import android.app.Activity
 import android.app.Application
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.view.WindowManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -16,9 +19,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -27,6 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowSystemClock as SystemClock
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -254,10 +260,80 @@ class AppTest {
         launch(shadowOf(posted.contentIntent).savedIntent).use { ui.onNodeWithText("Gift ideas").assertIsDisplayed() }
     }
 
-    @Test fun backupScreen() {
+    @Test fun lockHidesTheListUntilTheOwnerIsBack() {
+        fun answer(activity: MainActivity, result: Int) {
+            val asked = shadowOf(activity).nextStartedActivityForResult
+            assertEquals("android.app.action.CONFIRM_DEVICE_CREDENTIAL", asked.intent.action)
+            shadowOf(activity).receiveResult(asked.intent, result, null)
+        }
+        Store.update { Data(listOf(ana), listOf(lamp)) }
         launch().use {
-            ui.onNodeWithContentDescription("Backup").performClick()
-            it.screenshot("backup")
+            ui.onNodeWithContentDescription("Settings").performClick()
+            tap("Lock the app")
+            ui.onNodeWithText("Set a screen lock in your phone's settings first").assertExists()
+            assertFalse(Lock.enabled)
+
+            shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
+            tap("Lock the app")
+            it.onActivity { a -> answer(a, Activity.RESULT_CANCELED) }
+            assertFalse(Lock.enabled)
+            tap("Lock the app")
+            it.onActivity { a -> answer(a, Activity.RESULT_OK) }
+            assertTrue(Lock.enabled)
+            ui.onNodeWithContentDescription("Back").performClick()
+
+            // Something half typed survives being locked.
+            ui.onNodeWithContentDescription("Add").performClick()
+            tap("Gift")
+            type("Gift name", "Secret thing")
+            it.onActivity { a -> assertTrue(a.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0) }
+            it.moveToState(Lifecycle.State.CREATED)
+            it.moveToState(Lifecycle.State.RESUMED)
+            it.screenshot("locked")
+            ui.onNodeWithText("Your list is locked").assertIsDisplayed()
+            ui.onNodeWithText("Secret thing").assertDoesNotExist()
+            it.onActivity { a -> answer(a, Activity.RESULT_CANCELED) }
+            ui.onNodeWithText("Your list is locked").assertIsDisplayed()
+            tap("Unlock")
+            it.onActivity { a -> answer(a, Activity.RESULT_OK) }
+            ui.onNode(hasSetTextAction() and hasText("Secret thing")).assertExists()
+        }
+
+        // A new start is locked too, and so is a link shared to the app. Reminders don't mention gifts.
+        Lock.load(app)
+        share("A warm scarf").use {
+            ui.onNodeWithText("Your list is locked").assertIsDisplayed()
+            it.onActivity { a -> answer(a, Activity.RESULT_OK) }
+            ui.onNode(hasSetTextAction() and hasText("A warm scarf")).assertExists()
+        }
+        val manager = app.getSystemService(NotificationManager::class.java)
+        ReminderReceiver().onReceive(app, Intent())
+        assertNull(shadowOf(manager).allNotifications.single().extras.getString("android.text"))
+    }
+
+    @Test fun pickingAPhotoDoesNotLock() {
+        Store.update { Data(listOf(ana)) }
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
+        Lock.enable(true)
+        launch().use {
+            ui.onNodeWithText("Birthday, turns", substring = true).performClick()
+            ui.onNodeWithContentDescription("Edit person").performClick()
+            tap("Add photo (optional)")
+            it.moveToState(Lifecycle.State.CREATED)
+            it.moveToState(Lifecycle.State.RESUMED)
+            ui.onNodeWithText("Edit person").assertExists()
+            tap("Add photo (optional)")
+            it.moveToState(Lifecycle.State.CREATED)
+            SystemClock.advanceBy(2, java.util.concurrent.TimeUnit.MINUTES)
+            it.moveToState(Lifecycle.State.RESUMED)
+            ui.onNodeWithText("Your list is locked").assertIsDisplayed()
+        }
+    }
+
+    @Test fun settingsScreen() {
+        launch().use {
+            ui.onNodeWithContentDescription("Settings").performClick()
+            it.screenshot("settings")
             tap("Open backup settings")
             assertEquals("com.google.android.gms.backup.ACTION_BACKUP_SETTINGS", shadowOf(app).nextStartedActivity.action)
         }

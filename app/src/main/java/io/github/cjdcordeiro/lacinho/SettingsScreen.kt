@@ -8,9 +8,11 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -19,12 +21,15 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -37,7 +42,7 @@ const val GOOGLE_BACKUP =
         "It comes back when you set up a new phone with that backup, or install the app again. Check that backup is turned on."
 
 @Composable
-fun BackupScreen(back: () -> Unit) {
+fun SettingsScreen(back: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val messages = remember { SnackbarHostState() }
@@ -66,12 +71,29 @@ fun BackupScreen(back: () -> Unit) {
         }
     }
 
+    val turnOnLock = rememberOwnerCheck("Turn on the app lock") { Lock.enable(true) }
+
     Scaffold(topBar = { PageBar(back) }, snackbarHost = { SnackbarHost(messages) }) { insets ->
         Column(
             Modifier.padding(insets).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
             Arrangement.spacedBy(12.dp),
         ) {
-            Text("Backup", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+            Text("Settings", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+            Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp).toggleable(Lock.enabled, role = Role.Switch) { on ->
+                    if (!on) Lock.enable(false) else if (Lock.phoneHasLock) turnOnLock() else say("Set a screen lock in your phone's settings first")
+                },
+                Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+            ) {
+                Text("Lock the app", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Switch(Lock.enabled, null)
+            }
+            Text(
+                "Asks for your phone's screen lock each time you open Lacinho, and hides your list from recent apps and screenshots. " +
+                    "Anyone who knows your phone's PIN can still open it.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+
             Text("Google backup", Modifier.padding(top = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             Text(GOOGLE_BACKUP, style = MaterialTheme.typography.bodyLarge)
             Button({ openBackupSettings(context) }, Modifier.fillMaxWidth()) { Text("Open backup settings", Modifier.padding(vertical = 6.dp)) }
