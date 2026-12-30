@@ -63,7 +63,7 @@ private fun notify(context: Context, u: Upcoming, today: LocalDate) {
     manager.notify(
         id,
         Notification.Builder(context, "celebrations")
-            .setSmallIcon(R.drawable.ic_bow)
+            .setSmallIcon(R.drawable.ic_loop)
             .setContentTitle("${u.person.name}: ${u.celebration.label} ${countdown(today, u.date)}")
             .setContentText(ideasSaved(Store.data.giftsFor(u.person.id).size))
             .setContentIntent(PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))

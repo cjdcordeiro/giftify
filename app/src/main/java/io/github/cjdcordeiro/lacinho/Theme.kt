@@ -16,16 +16,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Midnight and champagne satin. See docs/design.md.
+// A ribbon with two sides, on midnight. See docs/design.md.
 val Midnight = Color(0xFF1E2148)
-val Satin = Color(0xFFDDBE83)
-val SatinShade = Color(0xFF9A7842)
-private val Leaf = Color(0xFF24694E)
+val Marigold = Color(0xFFF2B234)
+val Teal = Color(0xFF3FBFA3)
+private val DeepTeal = Color(0xFF17695B)
 
 private val light = lightColorScheme(
     primary = Midnight, onPrimary = Color.White,
-    primaryContainer = Color(0xFFF6EBD3), onPrimaryContainer = Color(0xFF4A3816),
-    secondary = Leaf, onSecondary = Color.White,
+    primaryContainer = Color(0xFFFFE9B8), onPrimaryContainer = Color(0xFF4A3816),
+    secondary = DeepTeal, onSecondary = Color.White,
     secondaryContainer = Color(0xFFCDEBDD), onSecondaryContainer = Color(0xFF0C3827),
     background = Color.White, onBackground = Midnight,
     surface = Color.White, onSurface = Midnight,
@@ -36,8 +36,8 @@ private val light = lightColorScheme(
 )
 
 private val dark = darkColorScheme(
-    primary = Color(0xFFEBD3A2), onPrimary = Midnight,
-    primaryContainer = Color(0xFF5A4726), onPrimaryContainer = Color(0xFFF6EBD3),
+    primary = Marigold, onPrimary = Midnight,
+    primaryContainer = Color(0xFF5A4726), onPrimaryContainer = Color(0xFFFFE9B8),
     secondary = Color(0xFF8FD6B6), onSecondary = Color(0xFF0C3827),
     secondaryContainer = Color(0xFF1D5540), onSecondaryContainer = Color(0xFFCDEBDD),
     background = Color(0xFF12142E), onBackground = Color(0xFFECEDFA),

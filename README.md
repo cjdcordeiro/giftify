@@ -1,6 +1,6 @@
 # Lacinho
 
-An Android app that remembers who you give gifts to, when, and what they'd like. *Lacinho* is Portuguese for a little bow.
+An Android app that remembers who you give gifts to, when, and what they'd like. *Lacinho* is Portuguese for a little loop of ribbon.
 
 - A timeline of upcoming celebrations, soonest first.
 - Gift ideas saved by name, by link, or by sharing a web page to the app, which reads the name, picture and price.
@@ -29,4 +29,4 @@ The look is described in [docs/design.md](docs/design.md).
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE). Bundled: Bricolage Grotesque and the name in Parisienne (SIL OFL 1.1), jsoup (MIT), AndroidX and Kotlin (Apache 2.0).
+[PolyForm Noncommercial 1.0.0](LICENSE). Bundled: Bricolage Grotesque (SIL OFL 1.1), jsoup (MIT), AndroidX and Kotlin (Apache 2.0).

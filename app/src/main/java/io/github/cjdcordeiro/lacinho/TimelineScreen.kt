@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,20 +48,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import java.time.LocalDate
@@ -66,16 +64,14 @@ import java.time.LocalDate
 private val DATE_WIDTH = 64.dp
 private val RIBBON_WIDTH = 60.dp
 private val BAND = 14.dp
-private val SatinLight = Color(0xFFF1DDB3)
-private val Cream = Color(0xFFF6EBD3)
 
 @Composable
 fun TimelineScreen(open: (Route) -> Unit) {
     val data = Store.data
     val today = LocalDate.now()
     // A busy day like Christmas is split, so that only the visible part is drawn.
-    val days = remember(data, today) { data.upcoming(today).groupBy { it.date }.values.flatMap { it.chunked(20) } }
-    val dated = remember(days) { days.flatten().mapTo(HashSet()) { it.person.id } }
+    val days = remember(data, today) { data.upcoming(today).groupBy { it.date }.values.flatMapIndexed { n, all -> all.chunked(20).map { n to it } } }
+    val dated = remember(days) { days.flatMap { it.second }.mapTo(HashSet()) { it.person.id } }
     val undated = data.people.filter { it.id !in dated }
     val loose = data.giftsFor(null)
     val empty = data.people.isEmpty() && loose.isEmpty()
@@ -95,11 +91,8 @@ fun TimelineScreen(open: (Route) -> Unit) {
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding() + 96.dp),
         ) {
-            itemsIndexed(days) { i, people ->
-                Day(
-                    today, people, showDate = i == 0 || people[0].date != days[i - 1][0].date,
-                    next = people[0].date == days[0][0].date, first = i == 0, last = i == days.lastIndex, open,
-                )
+            itemsIndexed(days) { i, (n, people) ->
+                Day(today, people, n, showDate = days.getOrNull(i - 1)?.first != n, last = i == days.lastIndex, open)
             }
             if (undated.isNotEmpty()) item { Extra("No dates yet") }
             items(undated.size) { i ->
@@ -129,9 +122,10 @@ private fun Extra(title: String) = Text(
 /** One date on the timeline: day and month, the ribbon, then everyone to be gifted that day. */
 @Composable
 private fun Day(
-    today: LocalDate, people: List<Upcoming>, showDate: Boolean,
-    next: Boolean, first: Boolean, last: Boolean, open: (Route) -> Unit,
+    today: LocalDate, people: List<Upcoming>, n: Int, showDate: Boolean, last: Boolean, open: (Route) -> Unit,
 ) = Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+    val next = n == 0 // the soonest date is set larger
+    val first = next && showDate
     Column(
         Modifier.width(DATE_WIDTH).padding(start = 12.dp, top = if (first) 20.dp else 12.dp).semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.End,
@@ -143,7 +137,10 @@ private fun Day(
         )
         if (showDate) Text(date.format("MMM"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Ribbon(first, last, knot = showDate)
+    Canvas(Modifier.width(RIBBON_WIDTH).fillMaxHeight()) {
+        val left = (size.width - BAND.toPx()) / 2
+        ribbon(left, BAND.toPx(), n, fold = if (showDate) (if (first) 43.dp else 27.dp).toPx() else null, notch = last)
+    }
     Column(Modifier.weight(1f).padding(top = if (first) 12.dp else 4.dp, bottom = if (last) 24.dp else 12.dp)) {
         people.forEach { u ->
             val occasion = u.celebration.label + (u.turning?.let { ", turns $it" } ?: "")
@@ -155,59 +152,51 @@ private fun Day(
     }
 }
 
-/** The satin ribbon that hangs from the bow in the header. A knot marks each date, and the last one has the cut end. */
-@Composable
-private fun Ribbon(first: Boolean, last: Boolean, knot: Boolean) {
-    val background = MaterialTheme.colorScheme.background
-    Canvas(Modifier.width(RIBBON_WIDTH).fillMaxHeight()) {
-        val left = (size.width - BAND.toPx()) / 2
-        satin(left, 0f, size.height, notch = last)
-        if (knot) {
-            val h = (if (first) 14.dp else 10.dp).toPx()
-            val w = (if (first) 28.dp else 20.dp).toPx()
-            val at = Offset((size.width - w) / 2, (if (first) 36.dp else 22.dp).toPx())
-            val gap = 2.dp.toPx()
-            drawRoundRect(background, at - Offset(gap, gap), Size(w + 2 * gap, h + 2 * gap), CornerRadius(h / 2 + gap))
-            drawRoundRect(Brush.horizontalGradient(listOf(SatinShade, Satin, SatinShade), at.x, at.x + w), at, Size(w, h), CornerRadius(h / 2))
-        }
-    }
-}
-
-/** A length of ribbon: light in the middle, darker at the edges like satin, with a stitch along each side. */
-private fun DrawScope.satin(left: Float, top: Float, bottom: Float, notch: Boolean = false) {
-    val band = BAND.toPx()
-    val cut = if (notch) band * 0.8f else 0f
+/** The ribbon has a marigold and a teal side, and folds over at every date. [n] counts the dates before this one. */
+private fun DrawScope.ribbon(left: Float, band: Float, n: Int, fold: Float?, notch: Boolean = false) {
+    val (before, after) = if (n % 2 == 0) Marigold to Teal else Teal to Marigold
+    val right = left + band
     drawPath(
         Path().apply {
-            moveTo(left, top)
-            lineTo(left + band, top)
-            lineTo(left + band, bottom)
-            lineTo(left + band / 2, bottom - cut)
-            lineTo(left, bottom)
+            moveTo(left, 0f)
+            lineTo(right, 0f)
+            lineTo(right, size.height)
+            lineTo(left + band / 2, size.height - if (notch) band * 0.7f else 0f)
+            lineTo(left, size.height)
             close()
         },
-        Brush.horizontalGradient(listOf(Satin, SatinLight, Satin), left, left + band),
+        after,
     )
-    for (x in listOf(left + 2.dp.toPx(), left + band - 2.dp.toPx())) drawLine(
-        SatinShade, Offset(x, top), Offset(x, bottom - cut), 1.dp.toPx(),
-        pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
+    if (fold != null) drawPath(
+        Path().apply {
+            moveTo(left, 0f)
+            lineTo(right, 0f)
+            lineTo(right, fold - band * 0.7f)
+            lineTo(left, fold + band * 0.7f)
+            close()
+        },
+        before,
     )
 }
 
-/** The name and the bow. The timeline's ribbon is tied here, so the bow stays above it while the list scrolls. */
+/** In the logo, which is drawn 200 high, the ribbon's tail is 20 wide and centred 60 from the left. */
 @Composable
-private fun Header(onBackup: () -> Unit) = Box(Modifier.fillMaxWidth().background(headerColor()).safeTop().height(136.dp)) {
-    Canvas(Modifier.padding(start = DATE_WIDTH).width(RIBBON_WIDTH).fillMaxHeight()) {
-        satin((size.width - BAND.toPx()) / 2, 64.dp.toPx(), size.height)
-    }
-    Image(painterResource(R.drawable.logo_bow), null, Modifier.padding(start = DATE_WIDTH + RIBBON_WIDTH / 2 - 60.dp, top = 16.dp).size(120.dp, 104.dp))
-    Image(
-        painterResource(R.drawable.wordmark), "Lacinho",
-        Modifier.padding(start = DATE_WIDTH + RIBBON_WIDTH / 2 + 66.dp, top = 44.dp, end = 16.dp).semantics { heading() },
-    )
-    Box(Modifier.align(Alignment.TopEnd).padding(end = 4.dp)) {
-        CompositionLocalProvider(LocalContentColor provides Cream) { IconAction(R.drawable.ic_backup, "Backup", onBackup) }
-    }
+private fun Logo(height: Dp, modifier: Modifier = Modifier) = Image(
+    painterResource(R.drawable.logo), "Lacinho", modifier.height(height).semantics { heading() },
+    alignment = Alignment.CenterStart, contentScale = ContentScale.FillHeight,
+)
+
+/** The timeline's ribbon loops into the name here, so the logo stays above it while the list scrolls. */
+@Composable
+private fun Header(onBackup: () -> Unit) = Box(Modifier.fillMaxWidth().background(headerColor()).safeTop().padding(top = 12.dp)) {
+    val height = BAND * 10
+    Logo(height, Modifier.padding(start = DATE_WIDTH + RIBBON_WIDTH / 2 - height * 0.3f))
+    BackupAction(onBackup)
+}
+
+@Composable
+private fun BoxScope.BackupAction(onClick: () -> Unit) = Box(Modifier.align(Alignment.TopEnd).padding(end = 4.dp)) {
+    CompositionLocalProvider(LocalContentColor provides Color.White) { IconAction(R.drawable.ic_backup, "Backup", onClick) }
 }
 
 @Composable
@@ -253,29 +242,34 @@ private fun AddButton(open: (Route) -> Unit) {
     }
 }
 
-/** The first thing anyone sees. */
+/** The first thing anyone sees: the ribbon comes up from the bottom of the page and writes the name. */
 @Composable
-private fun Welcome(open: (Route) -> Unit) = Box(Modifier.fillMaxSize().background(headerColor())) {
-    Column(
-        Modifier.fillMaxSize().safeBottom().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 72.dp),
-        Arrangement.Center, Alignment.CenterHorizontally,
-    ) {
-        Image(painterResource(R.drawable.logo_bow), null, Modifier.size(208.dp, 180.dp))
-        Spacer(Modifier.height(20.dp))
-        Image(painterResource(R.drawable.wordmark), "Lacinho", Modifier.width(248.dp).semantics { heading() }, contentScale = ContentScale.FillWidth)
-        Spacer(Modifier.height(40.dp))
-        Text("Who do you give gifts to?", color = Color.White, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "Add a person and the days you celebrate together. Then save gift ideas as they come to you.",
-            color = Color(0xFFD3D6E8), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(28.dp))
-        Button({ open(Route.PersonForm()) }, colors = ButtonDefaults.buttonColors(Satin, Midnight)) {
-            Text("Add a person", Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+private fun Welcome(open: (Route) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(headerColor())) {
+    val logo = 176.dp
+    val band = logo * 0.1f
+    val ribbon = 56.dp // to the middle of it
+    val start = maxOf(72.dp, maxHeight * 0.16f)
+    val rest = maxHeight - start - logo
+    Column(Modifier.safeTop().verticalScroll(rememberScrollState())) {
+        Spacer(Modifier.height(start))
+        Logo(logo, Modifier.padding(start = ribbon - logo * 0.3f))
+        Row(Modifier.heightIn(min = rest).height(IntrinsicSize.Min)) {
+            Canvas(Modifier.width(ribbon + band).fillMaxHeight()) {
+                ribbon((ribbon - band / 2).toPx(), band.toPx(), 0, fold = 70.dp.toPx())
+            }
+            Column(Modifier.weight(1f).padding(start = 20.dp, end = 28.dp, top = 48.dp).safeBottom().padding(bottom = 32.dp)) {
+                Text("Who do you give gifts to?", color = Color.White, style = MaterialTheme.typography.headlineLarge)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Add a person and the days you celebrate together. Then save gift ideas as they come to you.",
+                    color = Color(0xFFD3D6E8), style = MaterialTheme.typography.bodyLarge,
+                )
+                Spacer(Modifier.height(28.dp))
+                Button({ open(Route.PersonForm()) }, colors = ButtonDefaults.buttonColors(Marigold, Midnight)) {
+                    Text("Add a person", Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                }
+            }
         }
     }
-    Box(Modifier.align(Alignment.TopEnd).safeTop().padding(end = 4.dp)) {
-        CompositionLocalProvider(LocalContentColor provides Cream) { IconAction(R.drawable.ic_backup, "Backup") { open(Route.Backup) } }
-    }
+    Box(Modifier.fillMaxWidth().safeTop()) { BackupAction { open(Route.Backup) } }
 }
