@@ -1,0 +1,238 @@
+package io.github.cjdcordeiro.lacinho
+
+import android.Manifest
+import android.app.Application
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.io.IOException
+import java.time.LocalDate
+import java.time.MonthDay
+
+/** Drives the real app from screen to saved file. Screenshots land in build/reports/screenshots. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xhdpi")
+class AppTest {
+    @get:Rule val ui = createEmptyComposeRule()
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val soon = LocalDate.now().plusDays(3)
+    private val ana = Person(id = "ana", name = "Ana", celebrations = listOf(Celebration(Occasion.BIRTHDAY, MonthDay.from(soon), 1990), Celebration(Occasion.CHRISTMAS)))
+    private val rui = Person(id = "rui", name = "Rui Tavares", celebrations = listOf(Celebration(Occasion.CHRISTMAS), Celebration(Occasion.VALENTINES)))
+    private val lamp = Gift(personId = "ana", name = "Reading lamp", url = "https://www.shop.example/lamp", price = "49.90 EUR", image = picture())
+
+    @Before fun setUp() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        fetchPage = { throw IOException("Tests stay offline") }
+    }
+
+    private fun launch(intent: Intent = Intent(app, MainActivity::class.java)) =
+        ActivityScenario.launch<MainActivity>(intent.setClass(app, MainActivity::class.java))
+
+    private fun share(text: String) = launch(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
+
+    private fun ActivityScenario<MainActivity>.screenshot(name: String) {
+        ui.waitForIdle()
+        onActivity {
+            val view = it.window.decorView
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bitmap))
+            val file = File("build/reports/screenshots/$name.png").apply { parentFile!!.mkdirs() }
+            file.outputStream().use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
+        }
+    }
+
+    private fun tap(text: String) = ui.onNodeWithText(text).performClick()
+    private fun type(field: String, text: String) = ui.onNode(hasSetTextAction() and hasText(field)).performScrollTo().performTextInput(text)
+
+    @Test fun addsTheFirstPerson() {
+        launch().use {
+            it.screenshot("welcome")
+            tap("Add a person")
+            tap("Save person")
+            ui.onNodeWithText("Enter a name").assertExists()
+            ui.onNodeWithText("Choose at least one celebration").assertExists()
+
+            type("Name", "Ana")
+            ui.onNodeWithText("Christmas").performScrollTo().performClick()
+            ui.onNodeWithText("Birthday").performScrollTo().performClick()
+            tap("Save person")
+            ui.onNodeWithText("Enter a valid day and month").assertExists()
+            assertTrue(Store.data.people.isEmpty())
+
+            type("Day", "12")
+            ui.onNodeWithText("Month").performScrollTo().performClick()
+            ui.onNodeWithText("May").performScrollTo().performClick()
+            type("Year", "1990")
+            it.screenshot("person-form")
+            tap("Save person")
+            ui.onNodeWithText("Keep your list safe").assertIsDisplayed()
+            tap("Not now")
+            ui.onNodeWithText("Birthday, turns", substring = true).assertExists()
+        }
+        // What's on disk is what a new phone would restore.
+        Store.open(File(app.filesDir, "lacinho.html"))
+        assertEquals("Ana", Store.data.people.single().name)
+        assertEquals(
+            listOf(Celebration(Occasion.CHRISTMAS), Celebration(Occasion.BIRTHDAY, MonthDay.of(5, 12), 1990)),
+            Store.data.people.single().celebrations,
+        )
+    }
+
+    @Test fun addsAnotherKindOfCelebration() {
+        app.getSharedPreferences("app", Context.MODE_PRIVATE).edit().putBoolean("backupProposed", true).commit()
+        launch().use {
+            tap("Add a person")
+            type("Name", "Rui")
+            ui.onNodeWithText("Other").performScrollTo().performClick()
+            type("Celebration name", "Graduation")
+            type("Day", "31")
+            ui.onNodeWithText("Month").performScrollTo().performClick()
+            ui.onNodeWithText("July").performScrollTo().performClick()
+            tap("Save person")
+            ui.onNodeWithText("Graduation").assertIsDisplayed()
+        }
+    }
+
+    @Test fun plusButtonOffersPersonAndGift() {
+        Store.update { withPerson(ana) }
+        launch().use {
+            ui.onNodeWithContentDescription("Add").performClick()
+            ui.onNodeWithText("Person").assertIsDisplayed()
+            tap("Gift")
+            tap("Save gift")
+            ui.onNodeWithText("Enter a name").assertExists()
+            type("Gift name", "Pottery class")
+            ui.onNodeWithText("Who is it for?").performScrollTo().performClick()
+            tap("Ana")
+            tap("Save gift")
+            ui.onNodeWithText("Birthday, turns", substring = true).assertExists()
+        }
+        assertEquals(listOf("Pottery class"), Store.data.giftsFor("ana").map { it.name })
+    }
+
+    @Test fun sharedPageBecomesAGift() {
+        fetchPage = { url ->
+            assertEquals("https://shop.example/candle", url)
+            Page("Fig candle", "24.90 EUR", picture())
+        }
+        share("Look! https://shop.example/candle").use {
+            ui.waitUntil(5_000) { ui.onAllNodes(hasText("Fig candle")).fetchSemanticsNodes().isNotEmpty() }
+            it.screenshot("gift-form-shared")
+            tap("Save gift")
+            ui.onNodeWithText("Not for anyone yet").assertExists()
+        }
+        val gift = Store.data.giftsFor(null).single()
+        assertEquals("https://shop.example/candle", gift.url)
+        assertEquals("24.90 EUR", gift.price)
+        assertTrue(gift.image!!.startsWith("data:image/webp;base64,"))
+    }
+
+    @Test fun unreadablePageStillSavesWithATypedName() {
+        share("https://shop.example/secret").use {
+            ui.waitUntil(5_000) { ui.onAllNodes(hasText("Type the name yourself", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            type("Gift name", "Secret thing")
+            tap("Save gift")
+        }
+        assertEquals("Secret thing", Store.data.gifts.single().name)
+    }
+
+    @Test fun sharedPlainTextIsTheIdea() {
+        share("A warm scarf").use { tap("Save gift") }
+        assertEquals("A warm scarf", Store.data.gifts.single().name)
+        assertNull(Store.data.gifts.single().url)
+    }
+
+    @Test fun personShowsDatesAndGiftsAndSearchesShops() {
+        Store.update { Data(listOf(ana, rui), listOf(lamp, Gift(personId = "ana", name = "Pottery class"))) }
+        launch().use {
+            it.screenshot("timeline")
+            ui.onNodeWithText("Birthday, turns", substring = true).performClick()
+            ui.onNodeWithText("in 3 days").assertIsDisplayed()
+            ui.onNodeWithText("years old", substring = true).assertIsDisplayed()
+            ui.onNodeWithText("49.90 EUR").assertIsDisplayed()
+            it.screenshot("person")
+
+            tap("Reading lamp")
+            assertEquals("https://www.google.com/search?udm=28&q=Reading+lamp", shadowOf(app).nextStartedActivity.dataString)
+            ui.onNodeWithContentDescription("Open saved page for Reading lamp").performClick()
+            assertEquals("https://www.shop.example/lamp", shadowOf(app).nextStartedActivity.dataString)
+
+            ui.onNodeWithContentDescription("Edit Reading lamp").performClick()
+            ui.onNodeWithText("Delete gift").performScrollTo().performClick()
+            tap("Delete")
+            ui.onNodeWithText("Reading lamp").assertDoesNotExist()
+            ui.onNodeWithText("Pottery class").assertIsDisplayed()
+        }
+    }
+
+    @Test fun formSurvivesRotation() {
+        launch().use {
+            tap("Add a person")
+            type("Name", "Ana")
+            it.recreate()
+            ui.onNode(hasSetTextAction() and hasText("Ana")).assertExists()
+        }
+    }
+
+    @Test fun reminderOpensThePerson() {
+        Store.update { Data(listOf(ana), listOf(lamp)) }
+        val notifications = shadowOf(app.getSystemService(NotificationManager::class.java))
+        ReminderReceiver().onReceive(app, Intent())
+        val posted = notifications.allNotifications.single()
+        assertEquals("Ana: Birthday in 3 days", posted.extras.getString("android.title"))
+        assertEquals("1 gift idea", posted.extras.getString("android.text"))
+
+        notifications.cancelAll()
+        ReminderReceiver().onReceive(app, Intent())
+        assertTrue("Told twice", notifications.allNotifications.isEmpty())
+
+        launch(shadowOf(posted.contentIntent).savedIntent).use { ui.onNodeWithText("Gift ideas").assertIsDisplayed() }
+    }
+
+    @Test fun backupScreen() {
+        launch().use {
+            ui.onNodeWithContentDescription("Backup").performClick()
+            it.screenshot("backup")
+            tap("Open backup settings")
+            assertEquals("android.settings.BACKUP_AND_RESET_SETTINGS", shadowOf(app).nextStartedActivity.action)
+        }
+    }
+
+    @Test @Config(qualifiers = "+night") fun darkTheme() {
+        Store.update { Data(listOf(ana, rui), listOf(lamp, Gift(personId = null, name = "Board game"))) }
+        launch().use { it.screenshot("timeline-dark") }
+    }
+
+    /** A photo-like picture that went through the same shrinking as a real one. */
+    private fun picture(): String {
+        val bitmap = Bitmap.createBitmap(900, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFFF2B234.toInt()) }
+        val png = java.io.ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return thumbnail(png.toByteArray())
+    }
+}
