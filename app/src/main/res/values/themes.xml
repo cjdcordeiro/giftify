@@ -1,0 +1,4 @@
+<resources>
+    <color name="ribbon">#D3224A</color>
+    <style name="Theme.Lacinho" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
