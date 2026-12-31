@@ -1,0 +1,176 @@
+<!-- "many" is for millions, which nothing here reaches. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingQuantity">
+
+    <!-- Everywhere -->
+    <string name="language_tag">pt-PT</string>
+    <string name="share_label">Guardar como ideia de prenda</string>
+    <string name="back">Voltar</string>
+    <string name="cannot_undo">Esta ação não pode ser anulada.</string>
+    <string name="delete">Eliminar</string>
+    <string name="keep">Manter</string>
+    <string name="no_browser">Instale um navegador para abrir esta página</string>
+
+    <!-- Celebrations and gifts -->
+    <string name="today">hoje</string>
+    <string name="tomorrow">amanhã</string>
+    <string name="no_ideas">Ainda sem ideias de prendas</string>
+    <string name="occasion_birthday">Aniversário</string>
+    <string name="occasion_christmas">Natal</string>
+    <string name="occasion_valentines">Dia dos Namorados</string>
+    <string name="occasion_mothers_day">Dia da Mãe</string>
+    <string name="occasion_fathers_day">Dia do Pai</string>
+    <string name="occasion_anniversary">Aniversário de casamento</string>
+    <string name="occasion_easter">Páscoa</string>
+    <string name="occasion_hanukkah">Hanucá</string>
+    <string name="occasion_eid_al_fitr">Eid al-Fitr</string>
+    <string name="occasion_eid_al_adha">Eid al-Adha</string>
+    <string name="occasion_diwali">Diwali</string>
+    <string name="occasion_lunar_new_year">Ano Novo Lunar</string>
+    <string name="occasion_other">Outra</string>
+    <plurals name="in_days">
+        <item quantity="one">daqui a %d dia</item>
+        <item quantity="other">daqui a %d dias</item>
+    </plurals>
+    <plurals name="turning">
+        <item quantity="one">%1$s, faz %2$d ano</item>
+        <item quantity="other">%1$s, faz %2$d anos</item>
+    </plurals>
+    <plurals name="years_old">
+        <item quantity="one">%d ano</item>
+        <item quantity="other">%d anos</item>
+    </plurals>
+    <plurals name="gift_ideas">
+        <item quantity="one">%d ideia de prenda</item>
+        <item quantity="other">%d ideias de prendas</item>
+    </plurals>
+    <plurals name="gifts_bought">
+        <item quantity="one">%d prenda comprada</item>
+        <item quantity="other">%d prendas compradas</item>
+    </plurals>
+
+    <!-- Reminders -->
+    <string name="reminder_channel">Próximas celebrações</string>
+    <string name="reminder_title">%1$s: %2$s %3$s</string>
+    <string name="reminder_nothing">Ainda não comprou nada nem guardou ideias de prendas</string>
+    <string name="reminder_ideas">Ainda não comprou nada. As suas ideias:</string>
+    <string name="reminders">Lembretes</string>
+    <string name="first_reminder">Primeiro lembrete</string>
+    <string name="reminders_again_3_days">Volta a receber um lembrete 3 dias antes e no próprio dia.</string>
+    <string name="reminders_again_on_the_day">Volta a receber um lembrete no próprio dia.</string>
+    <plurals name="days_before">
+        <item quantity="one">%d dia antes</item>
+        <item quantity="other">%d dias antes</item>
+    </plurals>
+    <plurals name="reminder_more">
+        <item quantity="one">e mais %d</item>
+        <item quantity="other">e mais %d</item>
+    </plurals>
+
+    <!-- Timeline -->
+    <string name="welcome_title">A quem dá prendas?</string>
+    <string name="welcome_text">Adicione uma pessoa e os dias que celebram juntos. Depois, guarde ideias de prendas à medida que surgem.</string>
+    <string name="no_dates">Ainda sem datas</string>
+    <string name="add_celebration">Adicionar uma celebração</string>
+    <string name="add">Adicionar</string>
+    <string name="person">Pessoa</string>
+    <string name="gift">Prenda</string>
+
+    <!-- Person -->
+    <string name="add_gift">Adicionar prenda</string>
+    <string name="not_for_anyone">Ainda sem destinatário</string>
+    <string name="celebrations">Celebrações</string>
+    <string name="gift_ideas_title">Ideias de prendas</string>
+    <string name="gifts_empty">Ainda não guardou nada. Adicione uma ideia aqui ou partilhe a página de um produto do navegador para o Lacinho.</string>
+    <string name="gifts_help_loose">Toque numa prenda para a procurar nas lojas.</string>
+    <string name="gifts_help">Toque numa prenda para a procurar nas lojas. Deslize-a quando a tiver comprado.</string>
+    <string name="bought_title">Compradas</string>
+    <string name="bought">Comprada</string>
+    <string name="not_bought">Não comprada</string>
+    <string name="mark_bought">Marcar como comprada</string>
+    <string name="mark_not_bought">Marcar como não comprada</string>
+    <string name="bought_on">Comprada a %s</string>
+    <string name="also_for">Também para %s</string>
+    <string name="search_shops">Procurar nas lojas</string>
+    <string name="open_page_for">Abrir a página guardada de %s</string>
+    <string name="edit_item">Editar %s</string>
+
+    <!-- Gift form -->
+    <string name="add_a_gift">Adicionar uma prenda</string>
+    <string name="edit_gift">Editar prenda</string>
+    <string name="save_gift">Guardar prenda</string>
+    <string name="gift_link">Link (opcional)</string>
+    <string name="link_reading">A ler a página</string>
+    <string name="link_check_name">Esta página não partilhou os seus dados. Verifique o nome.</string>
+    <string name="link_type_name">Esta página não partilhou os seus dados. Escreva o nome.</string>
+    <string name="link_invalid">Introduza um endereço web ou deixe em branco</string>
+    <string name="link_help">O nome, a imagem e o preço são preenchidos a partir da página.</string>
+    <string name="remove_picture">Remover imagem</string>
+    <string name="gift_name">Nome da prenda</string>
+    <string name="enter_name">Introduza um nome</string>
+    <string name="who_for">Para quem é?</string>
+    <string name="who_for_nobody">Pode guardar agora e escolher alguém depois de adicionar pessoas.</string>
+    <string name="who_for_help">Escolha uma ou mais pessoas, ou ninguém por enquanto.</string>
+    <string name="gift_price">Preço (opcional)</string>
+    <string name="delete_gift">Eliminar prenda</string>
+    <string name="delete_gift_for_all">Eliminar %s para todas as pessoas?</string>
+    <string name="delete_gift_question">Eliminar %s?</string>
+
+    <!-- Person form -->
+    <string name="add_a_person">Adicionar uma pessoa</string>
+    <string name="edit_person">Editar pessoa</string>
+    <string name="save_person">Guardar pessoa</string>
+    <string name="add_photo">Adicionar foto (opcional)</string>
+    <string name="change_photo">Mudar a foto</string>
+    <string name="remove_photo">Remover a foto</string>
+    <string name="photo_failed">Não foi possível ler essa foto. Experimente outra.</string>
+    <string name="person_name">Nome</string>
+    <string name="when_gifts">Quando lhe dá prendas?</string>
+    <string name="choose_celebration">Escolha pelo menos uma celebração</string>
+    <string name="delete_person">Eliminar pessoa</string>
+    <string name="delete_person_question">Eliminar %s e as suas ideias de prendas?</string>
+    <string name="backup_title">Mantenha a sua lista segura</string>
+    <string name="open_backup">Abrir definições de cópia de segurança</string>
+    <string name="not_now">Agora não</string>
+    <string name="other_celebration">Outra celebração</string>
+    <string name="celebration_name">Nome da celebração</string>
+    <string name="day">Dia</string>
+    <string name="month">Mês</string>
+    <string name="year">Ano</string>
+    <string name="optional">Opcional</string>
+    <string name="year_help">O ano é opcional. Adicione-o para ver a idade.</string>
+    <string name="problem_name">Dê um nome a esta celebração</string>
+    <string name="problem_date">Introduza um dia e um mês válidos</string>
+    <string name="problem_year">Introduza um ano de nascimento a partir de 1900 ou deixe em branco</string>
+    <string name="remove_item">Remover %s</string>
+
+    <!-- Settings -->
+    <string name="settings">Definições</string>
+    <string name="lock_app">Bloquear a aplicação</string>
+    <string name="lock_on_prompt">Ativar o bloqueio da aplicação</string>
+    <string name="lock_needs_phone">Defina primeiro um bloqueio de ecrã nas definições do telemóvel</string>
+    <string name="lock_text">Pede o bloqueio de ecrã do telemóvel sempre que abre o Lacinho e esconde a sua lista das aplicações recentes e das capturas de ecrã. Quem souber o PIN do telemóvel continua a poder abri-la.</string>
+    <string name="google_backup">Cópia de segurança do Google</string>
+    <string name="google_backup_text">A sua lista é um ficheiro de marcadores, e o Android guarda esse mesmo ficheiro na cópia de segurança do Google do telemóvel, normalmente uma vez por dia. A lista volta quando configurar um telemóvel novo com essa cópia ou quando reinstalar a aplicação. Confirme que a cópia de segurança está ativada.</string>
+    <string name="bookmarks_file">Ficheiro de marcadores</string>
+    <string name="bookmarks_text">Guarde a sua própria cópia do mesmo ficheiro. Qualquer navegador a pode importar: uma pasta por pessoa, um marcador por prenda. Carregar um ficheiro acrescenta à sua lista e não remove nada.</string>
+    <string name="save_copy">Guardar uma cópia</string>
+    <string name="load_copy">Carregar uma cópia</string>
+    <string name="copy_saved">Cópia guardada</string>
+    <string name="copy_failed">Não foi possível guardar a cópia. Experimente outra pasta.</string>
+    <string name="copy_loaded">Cópia carregada: %1$s, %2$s</string>
+    <string name="copy_too_big">É mais do que o Lacinho consegue guardar. Nada foi carregado.</string>
+    <string name="copy_empty">Nenhum marcador encontrado nesse ficheiro</string>
+    <string name="tip_title">Deixar uma gorjeta</string>
+    <string name="tip_text">O Lacinho é gratuito e tudo funciona, quer deixe gorjeta quer não. Se quiser agradecer a quem o faz, pode deixar uma gorjeta numa página web.</string>
+    <string name="tip_open">Abrir a página das gorjetas</string>
+    <plurals name="people">
+        <item quantity="one">%d pessoa</item>
+        <item quantity="other">%d pessoas</item>
+    </plurals>
+
+    <!-- App lock -->
+    <string name="lock_prompt">Abrir a sua lista de prendas</string>
+    <string name="locked_title">A sua lista está bloqueada</string>
+    <string name="locked_text">Use o bloqueio de ecrã do telemóvel para a abrir.</string>
+    <string name="unlock">Desbloquear</string>
+</resources>

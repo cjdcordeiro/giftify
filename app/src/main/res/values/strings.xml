@@ -1,3 +1,4 @@
+<!-- Every text here is also in values-fr, values-pt (as spoken in Portugal) and values-es. The build fails when one is missing. -->
 <resources>
     <string name="app_name" translatable="false">Lacinho</string>
 

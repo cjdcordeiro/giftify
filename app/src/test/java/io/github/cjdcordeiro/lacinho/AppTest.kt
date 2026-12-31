@@ -4,11 +4,13 @@ import android.Manifest
 import android.app.Activity
 import android.app.Application
 import android.app.KeyguardManager
+import android.app.LocaleManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.LocaleList
 import android.view.WindowManager
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -44,6 +46,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowSystemClock as SystemClock
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
@@ -452,6 +456,60 @@ class AppTest {
         } finally {
             tipPage = built
         }
+    }
+
+    @Test @Config(qualifiers = "+fr-rFR") fun french() =
+        speaks("fr", "Anniversaire, ", "Dans 3 jours, 1 idée cadeau", "Ana\u00A0: Anniversaire dans 3 jours", "décembre")
+
+    @Test @Config(qualifiers = "+pt-rPT") fun portuguese() =
+        speaks("pt", "Aniversário, faz ", "Daqui a 3 dias, 1 ideia de prenda", "Ana: Aniversário daqui a 3 dias", "dezembro")
+
+    @Test @Config(qualifiers = "+es-rES") fun spanish() =
+        speaks("es", "Cumpleaños, ", "En 3 días, 1 idea de regalo", "Ana: Cumpleaños en 3 días", "diciembre")
+
+    /** A phone in German, say, gets one language throughout, dates included. */
+    @Test @Config(qualifiers = "+de-rDE") fun otherLanguagesGetEnglish() =
+        speaks("de", "Birthday, turns ", "In 3 days, 1 gift idea", "Ana: Birthday in 3 days", "December")
+
+    /** Walks through every screen in one language. */
+    private fun speaks(language: String, turning: String, detail: String, reminder: String, december: String) {
+        fun text(id: Int) = app.getString(id)
+        fun back() = ui.onNodeWithContentDescription(text(R.string.back)).performClick()
+        launch().use {
+            it.screenshot("$language-welcome")
+            Store.update { Data(listOf(ana, rui), listOf(lamp)) }
+            ui.onNodeWithText(detail).assertIsDisplayed()
+            it.screenshot("$language-timeline")
+            ui.onNodeWithText(turning, substring = true).performClick()
+            ui.onNodeWithText("Reading lamp").performTouchInput { swipeRight() }
+            it.screenshot("$language-person")
+            ui.onNodeWithContentDescription(app.getString(R.string.edit_item, "Reading lamp")).performClick()
+            it.screenshot("$language-gift-form")
+            back()
+            ui.onNodeWithText("Reading lamp").performTouchInput { swipeLeft() }
+            ui.onNodeWithContentDescription(text(R.string.edit_person)).performClick()
+            it.screenshot("$language-person-form")
+            ui.onNodeWithContentDescription(text(R.string.month)).performScrollTo().performClick()
+            ui.onNodeWithText(december).performScrollTo().performClick()
+            back()
+            back()
+            ui.onNodeWithContentDescription(text(R.string.settings)).performClick()
+            it.screenshot("$language-settings")
+            ui.onNodeWithText(text(R.string.load_copy)).performScrollTo()
+            it.screenshot("$language-settings-end")
+        }
+        val manager = app.getSystemService(NotificationManager::class.java)
+        ReminderReceiver().onReceive(app, Intent())
+        assertEquals(reminder, shadowOf(manager).allNotifications.single().extras.getString("android.title"))
+    }
+
+    /** Mother's Day depends on where you live, not on the language picked for the app. */
+    @Test @Config(qualifiers = "+fr", shadows = [PhoneInPortugal::class]) fun theRegionComesFromThePhone() =
+        assertEquals(LocalDate.of(2027, 5, 2), Celebration(Occasion.MOTHERS_DAY).next(LocalDate.of(2027, 1, 1)))
+
+    @Implements(LocaleManager::class)
+    class PhoneInPortugal {
+        @Implementation fun getSystemLocales(): LocaleList = LocaleList.forLanguageTags("pt-PT")
     }
 
     @Test @Config(qualifiers = "+night") fun darkTheme() {

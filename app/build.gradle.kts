@@ -31,6 +31,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    androidResources { generateLocaleConfig = true } // lists the languages in Android's own settings
     buildFeatures {
         compose = true
         buildConfig = true

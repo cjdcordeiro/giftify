@@ -20,6 +20,9 @@ import java.util.Locale
 import java.util.UUID
 import androidx.annotation.StringRes
 
+/** The phone's region, whatever language the app is in. */
+var phoneCountry = Locale.getDefault().country
+
 fun newId() = UUID.randomUUID().toString()
 
 data class Person(
@@ -65,7 +68,7 @@ data class Celebration(
     fun label(res: Resources) = name ?: res.getString(occasion.label)
 
     /** The next time this happens, [from] included. Null when the date isn't known. */
-    fun next(from: LocalDate, country: String = Locale.getDefault().country): LocalDate? =
+    fun next(from: LocalDate, country: String = phoneCountry): LocalDate? =
         if (day != null) yearly(from) { day.atYear(it) } else occasion.next(from, country)
 
     fun age(on: LocalDate): Int? {

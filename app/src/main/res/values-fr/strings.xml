@@ -1,0 +1,176 @@
+<!-- "many" is for millions, which nothing here reaches. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingQuantity">
+
+    <!-- Everywhere -->
+    <string name="language_tag">fr</string>
+    <string name="share_label">Enregistrer comme idée cadeau</string>
+    <string name="back">Retour</string>
+    <string name="cannot_undo">Cette action est définitive.</string>
+    <string name="delete">Supprimer</string>
+    <string name="keep">Garder</string>
+    <string name="no_browser">Installez un navigateur web pour ouvrir cette page</string>
+
+    <!-- Celebrations and gifts -->
+    <string name="today">aujourd\'hui</string>
+    <string name="tomorrow">demain</string>
+    <string name="no_ideas">Aucune idée cadeau pour l\'instant</string>
+    <string name="occasion_birthday">Anniversaire</string>
+    <string name="occasion_christmas">Noël</string>
+    <string name="occasion_valentines">Saint-Valentin</string>
+    <string name="occasion_mothers_day">Fête des mères</string>
+    <string name="occasion_fathers_day">Fête des pères</string>
+    <string name="occasion_anniversary">Anniversaire de mariage</string>
+    <string name="occasion_easter">Pâques</string>
+    <string name="occasion_hanukkah">Hanoukka</string>
+    <string name="occasion_eid_al_fitr">Aïd el-Fitr</string>
+    <string name="occasion_eid_al_adha">Aïd el-Adha</string>
+    <string name="occasion_diwali">Diwali</string>
+    <string name="occasion_lunar_new_year">Nouvel An lunaire</string>
+    <string name="occasion_other">Autre</string>
+    <plurals name="in_days">
+        <item quantity="one">dans %d jour</item>
+        <item quantity="other">dans %d jours</item>
+    </plurals>
+    <plurals name="turning">
+        <item quantity="one">%1$s, %2$d an</item>
+        <item quantity="other">%1$s, %2$d ans</item>
+    </plurals>
+    <plurals name="years_old">
+        <item quantity="one">%d an</item>
+        <item quantity="other">%d ans</item>
+    </plurals>
+    <plurals name="gift_ideas">
+        <item quantity="one">%d idée cadeau</item>
+        <item quantity="other">%d idées cadeaux</item>
+    </plurals>
+    <plurals name="gifts_bought">
+        <item quantity="one">%d cadeau acheté</item>
+        <item quantity="other">%d cadeaux achetés</item>
+    </plurals>
+
+    <!-- Reminders -->
+    <string name="reminder_channel">Fêtes à venir</string>
+    <string name="reminder_title">%1$s\u00A0: %2$s %3$s</string>
+    <string name="reminder_nothing">Rien d\'acheté pour l\'instant, et aucune idée enregistrée</string>
+    <string name="reminder_ideas">Rien d\'acheté pour l\'instant. Vos idées\u00A0:</string>
+    <string name="reminders">Rappels</string>
+    <string name="first_reminder">Premier rappel</string>
+    <string name="reminders_again_3_days">Vous recevez un autre rappel 3 jours avant, puis le jour même.</string>
+    <string name="reminders_again_on_the_day">Vous recevez un autre rappel le jour même.</string>
+    <plurals name="days_before">
+        <item quantity="one">%d jour avant</item>
+        <item quantity="other">%d jours avant</item>
+    </plurals>
+    <plurals name="reminder_more">
+        <item quantity="one">et %d autre</item>
+        <item quantity="other">et %d autres</item>
+    </plurals>
+
+    <!-- Timeline -->
+    <string name="welcome_title">À qui offrez-vous des cadeaux\u00A0?</string>
+    <string name="welcome_text">Ajoutez une personne et les jours que vous fêtez ensemble. Notez ensuite vos idées cadeaux quand elles vous viennent.</string>
+    <string name="no_dates">Pas encore de date</string>
+    <string name="add_celebration">Ajouter une fête</string>
+    <string name="add">Ajouter</string>
+    <string name="person">Personne</string>
+    <string name="gift">Cadeau</string>
+
+    <!-- Person -->
+    <string name="add_gift">Ajouter un cadeau</string>
+    <string name="not_for_anyone">Pour personne pour l\'instant</string>
+    <string name="celebrations">Fêtes</string>
+    <string name="gift_ideas_title">Idées cadeaux</string>
+    <string name="gifts_empty">Rien d\'enregistré pour l\'instant. Ajoutez une idée ici, ou partagez une page produit de votre navigateur vers Lacinho.</string>
+    <string name="gifts_help_loose">Touchez un cadeau pour le chercher dans les boutiques.</string>
+    <string name="gifts_help">Touchez un cadeau pour le chercher dans les boutiques. Balayez-le une fois acheté.</string>
+    <string name="bought_title">Achetés</string>
+    <string name="bought">Acheté</string>
+    <string name="not_bought">Pas acheté</string>
+    <string name="mark_bought">Marquer comme acheté</string>
+    <string name="mark_not_bought">Marquer comme non acheté</string>
+    <string name="bought_on">Acheté le %s</string>
+    <string name="also_for">Aussi pour %s</string>
+    <string name="search_shops">Chercher dans les boutiques</string>
+    <string name="open_page_for">Ouvrir la page enregistrée pour %s</string>
+    <string name="edit_item">Modifier %s</string>
+
+    <!-- Gift form -->
+    <string name="add_a_gift">Ajouter un cadeau</string>
+    <string name="edit_gift">Modifier le cadeau</string>
+    <string name="save_gift">Enregistrer le cadeau</string>
+    <string name="gift_link">Lien (facultatif)</string>
+    <string name="link_reading">Lecture de la page</string>
+    <string name="link_check_name">Cette page n\'a pas communiqué ses détails. Vérifiez le nom.</string>
+    <string name="link_type_name">Cette page n\'a pas communiqué ses détails. Saisissez le nom vous-même.</string>
+    <string name="link_invalid">Saisissez une adresse web, ou laissez ce champ vide</string>
+    <string name="link_help">Le nom, l\'image et le prix sont remplis à partir de la page.</string>
+    <string name="remove_picture">Retirer l\'image</string>
+    <string name="gift_name">Nom du cadeau</string>
+    <string name="enter_name">Saisissez un nom</string>
+    <string name="who_for">Pour qui est-ce\u00A0?</string>
+    <string name="who_for_nobody">Vous pouvez l\'enregistrer maintenant et choisir quelqu\'un après l\'avoir ajouté.</string>
+    <string name="who_for_help">Choisissez une ou plusieurs personnes, ou personne pour l\'instant.</string>
+    <string name="gift_price">Prix (facultatif)</string>
+    <string name="delete_gift">Supprimer le cadeau</string>
+    <string name="delete_gift_for_all">Supprimer %s pour tout le monde\u00A0?</string>
+    <string name="delete_gift_question">Supprimer %s\u00A0?</string>
+
+    <!-- Person form -->
+    <string name="add_a_person">Ajouter une personne</string>
+    <string name="edit_person">Modifier la personne</string>
+    <string name="save_person">Enregistrer la personne</string>
+    <string name="add_photo">Ajouter une photo (facultatif)</string>
+    <string name="change_photo">Changer la photo</string>
+    <string name="remove_photo">Retirer la photo</string>
+    <string name="photo_failed">Impossible de lire cette photo. Essayez-en une autre.</string>
+    <string name="person_name">Nom</string>
+    <string name="when_gifts">Quand lui offrez-vous des cadeaux\u00A0?</string>
+    <string name="choose_celebration">Choisissez au moins une fête</string>
+    <string name="delete_person">Supprimer la personne</string>
+    <string name="delete_person_question">Supprimer %s et ses idées cadeaux\u00A0?</string>
+    <string name="backup_title">Protégez votre liste</string>
+    <string name="open_backup">Ouvrir les paramètres de sauvegarde</string>
+    <string name="not_now">Pas maintenant</string>
+    <string name="other_celebration">Autre fête</string>
+    <string name="celebration_name">Nom de la fête</string>
+    <string name="day">Jour</string>
+    <string name="month">Mois</string>
+    <string name="year">Année</string>
+    <string name="optional">Facultatif</string>
+    <string name="year_help">L\'année est facultative. Ajoutez-la pour voir l\'âge.</string>
+    <string name="problem_name">Donnez un nom à cette fête</string>
+    <string name="problem_date">Saisissez un jour et un mois valides</string>
+    <string name="problem_year">Saisissez une année de naissance à partir de 1900, ou laissez ce champ vide</string>
+    <string name="remove_item">Retirer %s</string>
+
+    <!-- Settings -->
+    <string name="settings">Paramètres</string>
+    <string name="lock_app">Verrouiller l\'appli</string>
+    <string name="lock_on_prompt">Activer le verrouillage de l\'appli</string>
+    <string name="lock_needs_phone">Configurez d\'abord un verrouillage d\'écran dans les paramètres du téléphone</string>
+    <string name="lock_text">Demande le verrouillage d\'écran du téléphone à chaque ouverture de Lacinho, et masque votre liste dans les applis récentes et les captures d\'écran. Toute personne qui connaît le code PIN du téléphone peut quand même l\'ouvrir.</string>
+    <string name="google_backup">Sauvegarde Google</string>
+    <string name="google_backup_text">Votre liste est un fichier de favoris, et Android place ce même fichier dans la sauvegarde Google de votre téléphone, en général une fois par jour. Vous la retrouvez en configurant un nouveau téléphone avec cette sauvegarde, ou en réinstallant l\'appli. Vérifiez que la sauvegarde est activée.</string>
+    <string name="bookmarks_file">Fichier de favoris</string>
+    <string name="bookmarks_text">Gardez votre propre copie du même fichier. Tout navigateur peut l\'importer\u00A0: un dossier par personne, un favori par cadeau. Charger un fichier complète votre liste et n\'en retire rien.</string>
+    <string name="save_copy">Enregistrer une copie</string>
+    <string name="load_copy">Charger une copie</string>
+    <string name="copy_saved">Copie enregistrée</string>
+    <string name="copy_failed">Impossible d\'enregistrer la copie. Essayez un autre dossier.</string>
+    <string name="copy_loaded">Copie chargée\u00A0: %1$s, %2$s</string>
+    <string name="copy_too_big">C\'est plus que ce que Lacinho peut contenir. Rien n\'a été chargé.</string>
+    <string name="copy_empty">Aucun favori trouvé dans ce fichier</string>
+    <string name="tip_title">Laisser un pourboire</string>
+    <string name="tip_text">Lacinho est gratuit, et tout y fonctionne, que vous laissiez un pourboire ou non. Si vous voulez remercier la personne qui crée l\'appli, vous pouvez laisser un pourboire sur une page web.</string>
+    <string name="tip_open">Ouvrir la page des pourboires</string>
+    <plurals name="people">
+        <item quantity="one">%d personne</item>
+        <item quantity="other">%d personnes</item>
+    </plurals>
+
+    <!-- App lock -->
+    <string name="lock_prompt">Ouvrir votre liste de cadeaux</string>
+    <string name="locked_title">Votre liste est verrouillée</string>
+    <string name="locked_text">Utilisez le verrouillage d\'écran de votre téléphone pour l\'ouvrir.</string>
+    <string name="unlock">Déverrouiller</string>
+</resources>

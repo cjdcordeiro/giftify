@@ -92,7 +92,7 @@ fun PersonScreen(id: String?, open: (Route) -> Unit, back: () -> Unit) {
                 item { SectionTitle(stringResource(R.string.celebrations)) }
                 items(dates) { (celebration, date) ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp).semantics(mergeDescendants = true) {}) {
-                        Text(date?.format(res, "d MMM").orEmpty(), Modifier.width(72.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(date?.format(res, "d MMM").orEmpty(), Modifier.width(80.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                         Text(celebration.label(res), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                         Text(date?.let { countdown(res, today, it) }.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
