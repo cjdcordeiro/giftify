@@ -30,7 +30,7 @@ object Lock {
     val phoneHasLock get() = keyguard.isDeviceSecure
 
     fun load(context: Context) {
-        prefs = context.getSharedPreferences("app", Context.MODE_PRIVATE)
+        prefs = context.getSharedPreferences("app", Context.MODE_PRIVATE) // the backup rules in res/xml name this file
         keyguard = context.getSystemService(KeyguardManager::class.java)
         enabled = prefs.getBoolean("lock", false)
         open = false

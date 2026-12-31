@@ -149,6 +149,7 @@
     <string name="settings">Settings</string>
     <string name="lock_app">Lock the app</string>
     <string name="lock_on_prompt">Turn on the app lock</string>
+    <string name="lock_off_prompt">Turn off the app lock</string>
     <string name="lock_needs_phone">Set a screen lock in your phone\'s settings first</string>
     <string name="lock_text">Asks for your phone\'s screen lock each time you open Lacinho, and hides your list from recent apps and screenshots. Anyone who knows your phone\'s PIN can still open it.</string>
     <string name="google_backup">Google backup</string>

@@ -91,6 +91,7 @@ fun SettingsScreen(back: () -> Unit) {
         Lock.enable(true)
         refreshReminders(context)
     }
+    val turnOffLock = rememberOwnerCheck(stringResource(R.string.lock_off_prompt)) { Lock.enable(false) }
 
     Scaffold(topBar = { PageBar(back) }, snackbarHost = { SnackbarHost(messages) }) { insets ->
         Column(
@@ -100,7 +101,11 @@ fun SettingsScreen(back: () -> Unit) {
             Text(stringResource(R.string.settings), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
             Row(
                 Modifier.fillMaxWidth().padding(top = 12.dp).toggleable(Lock.enabled, role = Role.Switch) { on ->
-                    if (!on) Lock.enable(false) else if (Lock.phoneHasLock) turnOnLock() else say(res.getString(R.string.lock_needs_phone))
+                    when {
+                        Lock.phoneHasLock -> if (on) turnOnLock() else turnOffLock()
+                        on -> say(res.getString(R.string.lock_needs_phone))
+                        else -> Lock.enable(false) // nothing to ask for, and the list is open anyway
+                    }
                 },
                 Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
             ) {

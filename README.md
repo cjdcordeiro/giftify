@@ -12,7 +12,7 @@ An Android app that remembers who you give gifts to, when, and what they'd like.
 - **Add from contacts** lists the phone's contacts that have a birthday or another date saved, and adds the ones you choose. It's the only thing that needs the contacts permission, asks for it there, and never changes a contact. Google Play wants a declaration of why an app needs that permission once it targets Android 17 (API 37).
 - A home screen widget with the next celebrations. The taller it is, the more it shows. With the app locked it says nothing about gifts, like reminders.
 - Mother's Day and Father's Day follow the phone's region setting.
-- **Settings > Lock the app** asks for the phone's own screen lock (fingerprint, face or PIN) every time the app opens, hides the list from recent apps and screenshots, and leaves gifts out of reminders. It isn't part of the backup, so turn it on again on a new phone. A copy you save as a file isn't locked.
+- **Settings > Lock the app** asks for the phone's own screen lock (fingerprint, face or PIN) every time the app opens, hides the list from recent apps and screenshots, and leaves gifts out of reminders. Turning it off asks for the screen lock too. The backup keeps the setting, so a restored list opens with the new phone's screen lock, or without one if that phone has none. A copy you save as a file isn't locked.
 - **Settings > Leave a tip** opens a web page for anyone who wants to say thanks. It unlocks nothing. The page is `tipPage` in `gradle.properties`; a Google Play build must leave the section out with `-PtipPage=`.
 - In English, French, Portuguese (as spoken in Portugal) and Spanish. It follows the phone's language, and on Android 13 and later you can pick another one for Lacinho alone in the phone's settings.
 - No account and no server. The app only goes online to read the pages you save.
@@ -21,7 +21,7 @@ An Android app that remembers who you give gifts to, when, and what they'd like.
 
 Everything is in one file, `lacinho.html`, in the Netscape bookmark format that browsers import: a folder for each person, a bookmark for each gift. A gift for several people is in each of their folders. Dates, prices, small photos and what's bought are extra attributes that browsers ignore.
 
-Android includes that file in the phone's Google backup and restores it when you install the app again or set up a new phone. On Android 9 and later that backup is encrypted with the phone's screen lock, so set one if you want nobody else, Google included, to be able to read the list. To move it yourself, use **Settings > Save a copy** and **Load a copy**. If a browser imports the file and exports it again, people and gifts survive but dates, prices and photos of people don't.
+Android includes that file, and whether the app is locked, in the phone's Google backup and restores it when you install the app again or set up a new phone. On Android 9 and later that backup is encrypted with the phone's screen lock, so set one if you want nobody else, Google included, to be able to read the list. To move it yourself, use **Settings > Save a copy** and **Load a copy**. If a browser imports the file and exports it again, people and gifts survive but dates, prices and photos of people don't.
 
 ## Build
 

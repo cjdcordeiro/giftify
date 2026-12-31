@@ -147,6 +147,7 @@
     <string name="settings">Paramètres</string>
     <string name="lock_app">Verrouiller l\'appli</string>
     <string name="lock_on_prompt">Activer le verrouillage de l\'appli</string>
+    <string name="lock_off_prompt">Désactiver le verrouillage de l\'appli</string>
     <string name="lock_needs_phone">Configurez d\'abord un verrouillage d\'écran dans les paramètres du téléphone</string>
     <string name="lock_text">Demande le verrouillage d\'écran du téléphone à chaque ouverture de Lacinho, et masque votre liste dans les applis récentes et les captures d\'écran. Toute personne qui connaît le code PIN du téléphone peut quand même l\'ouvrir.</string>
     <string name="google_backup">Sauvegarde Google</string>

@@ -477,6 +477,40 @@ class AppTest {
         }
     }
 
+    @Test fun turningTheLockOffAsksTheOwner() {
+        fun MainActivity.answer(result: Int) = shadowOf(this).receiveResult(shadowOf(this).nextStartedActivityForResult.intent, result, null)
+        val phone = shadowOf(app.getSystemService(KeyguardManager::class.java))
+        phone.setIsDeviceSecure(true)
+        launch().use {
+            Lock.enable(true)
+            ui.onNodeWithContentDescription("Settings").performClick()
+            tap("Lock the app")
+            assertTrue(Lock.enabled)
+            it.onActivity { a -> a.answer(Activity.RESULT_CANCELED) }
+            assertTrue(Lock.enabled)
+            tap("Lock the app")
+            it.onActivity { a -> a.answer(Activity.RESULT_OK) }
+            assertFalse(Lock.enabled)
+        }
+    }
+
+    /** The lock setting comes back with the backup, maybe on a phone that has no screen lock to ask for. */
+    @Test fun aRestoredLockNeverShutsTheOwnerOut() {
+        Store.update { Data(listOf(ana)) }
+        app.getSharedPreferences("app", Context.MODE_PRIVATE).edit().putBoolean("lock", true).commit()
+        Lock.load(app)
+        val phone = shadowOf(app.getSystemService(KeyguardManager::class.java))
+        phone.setIsDeviceSecure(true)
+        launch().use { ui.onNodeWithText("Your list is locked").assertIsDisplayed() }
+        phone.setIsDeviceSecure(false)
+        launch().use {
+            ui.onNodeWithText("Your list is locked").assertDoesNotExist()
+            ui.onNodeWithContentDescription("Settings").performClick()
+            tap("Lock the app")
+            assertFalse(Lock.enabled)
+        }
+    }
+
     @Test fun leavingAPickerAndOpeningTheAppAgainLocks() {
         Store.update { Data(listOf(ana)) }
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)

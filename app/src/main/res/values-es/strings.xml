@@ -147,6 +147,7 @@
     <string name="settings">Ajustes</string>
     <string name="lock_app">Bloquear la aplicación</string>
     <string name="lock_on_prompt">Activa el bloqueo de la aplicación</string>
+    <string name="lock_off_prompt">Desactiva el bloqueo de la aplicación</string>
     <string name="lock_needs_phone">Configura primero un bloqueo de pantalla en los ajustes del teléfono</string>
     <string name="lock_text">Pide el bloqueo de pantalla del teléfono cada vez que abres Lacinho y oculta tu lista en las aplicaciones recientes y en las capturas de pantalla. Quien sepa el PIN del teléfono podrá abrirla igualmente.</string>
     <string name="google_backup">Copia de seguridad de Google</string>

@@ -147,6 +147,7 @@
     <string name="settings">Definições</string>
     <string name="lock_app">Bloquear a aplicação</string>
     <string name="lock_on_prompt">Ativar o bloqueio da aplicação</string>
+    <string name="lock_off_prompt">Desativar o bloqueio da aplicação</string>
     <string name="lock_needs_phone">Defina primeiro um bloqueio de ecrã nas definições do telemóvel</string>
     <string name="lock_text">Pede o bloqueio de ecrã do telemóvel sempre que abre o Lacinho e esconde a sua lista das aplicações recentes e das capturas de ecrã. Quem souber o PIN do telemóvel continua a poder abri-la.</string>
     <string name="google_backup">Cópia de segurança do Google</string>

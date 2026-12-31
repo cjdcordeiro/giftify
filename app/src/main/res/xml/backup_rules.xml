@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <include domain="file" path="lacinho.html" />
+    <!-- The app lock, so a restored list is as closed as before. -->
+    <include domain="sharedpref" path="app.xml" />
 </full-backup-content>
