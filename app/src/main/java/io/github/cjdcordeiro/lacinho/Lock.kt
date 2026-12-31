@@ -62,5 +62,5 @@ fun LockScreen() {
     val unlock = rememberOwnerCheck(stringResource(R.string.lock_prompt), Lock::open)
     val activity = LocalActivity.current as LifecycleOwner
     LaunchedEffect(Unit) { activity.lifecycle.withResumed { unlock() } }
-    Cover(stringResource(R.string.locked_title), stringResource(R.string.locked_text), stringResource(R.string.unlock), unlock)
+    Cover(stringResource(R.string.locked_title), stringResource(R.string.locked_text), stringResource(R.string.unlock), onAction = unlock)
 }

@@ -77,7 +77,7 @@ fun PersonForm(id: String?, back: () -> Unit) {
     var photoFailed by remember { mutableStateOf(false) }
     var drafts by rememberSaveable { mutableStateOf(ArrayList(existing?.celebrations.orEmpty().map(::Draft))) }
     var showProblems by rememberSaveable { mutableStateOf(false) }
-    var proposeBackup by rememberSaveable { mutableStateOf(false) }
+    var saved by rememberSaveable { mutableStateOf(false) }
 
     val pickPhoto = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
@@ -88,29 +88,19 @@ fun PersonForm(id: String?, back: () -> Unit) {
             if (picked != null) photo = picked
         }
     }
-    val askToNotify = rememberLauncherForActivityResult(RequestPermission()) { back() }
-    fun finish() {
-        if (Build.VERSION.SDK_INT >= 33 && !canNotify(context)) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS) else back()
-    }
+    val afterFirst = rememberFirstSteps(back)
 
     fun save() {
         showProblems = true
         if (name.isBlank() || drafts.isEmpty() || drafts.any { it.problem() != null }) return
         val person = Person(existing?.id ?: newId(), name.trim(), drafts.map { it.toCelebration() }, photo)
         Store.update { withPerson(person) }
-        val prefs = context.getSharedPreferences("app", Context.MODE_PRIVATE)
-        when {
-            existing != null -> back()
-            prefs.getBoolean("backupProposed", false) -> finish()
-            else -> {
-                prefs.edit().putBoolean("backupProposed", true).apply()
-                proposeBackup = true
-            }
-        }
+        saved = true
+        if (existing == null) afterFirst() else back()
     }
 
     // Once saved, the form is only a backdrop for the questions that follow the first person.
-    FormPage(if (existing == null) stringResource(R.string.add_a_person) else stringResource(R.string.edit_person), stringResource(R.string.save_person), { if (!proposeBackup) save() }, back) {
+    FormPage(if (existing == null) stringResource(R.string.add_a_person) else stringResource(R.string.edit_person), stringResource(R.string.save_person), { if (!saved) save() }, back) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(name, photo, 72.dp)
             Column {
@@ -155,7 +145,17 @@ fun PersonForm(id: String?, back: () -> Unit) {
             back()
         }
     }
+}
 
+/** What to run after adding people. It offers a backup after the first ones, asks to send reminders, then goes [back]. */
+@Composable
+fun rememberFirstSteps(back: () -> Unit): () -> Unit {
+    val context = LocalContext.current
+    var proposeBackup by rememberSaveable { mutableStateOf(false) }
+    val askToNotify = rememberLauncherForActivityResult(RequestPermission()) { back() }
+    fun finish() {
+        if (Build.VERSION.SDK_INT >= 33 && !canNotify(context)) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS) else back()
+    }
     if (proposeBackup) AlertDialog(
         onDismissRequest = ::finish,
         title = { Text(stringResource(R.string.backup_title)) },
@@ -163,6 +163,14 @@ fun PersonForm(id: String?, back: () -> Unit) {
         confirmButton = { TextButton({ openBackupSettings(context); finish() }) { Text(stringResource(R.string.open_backup)) } },
         dismissButton = { TextButton(::finish) { Text(stringResource(R.string.not_now)) } },
     )
+    return {
+        val prefs = context.getSharedPreferences("app", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("backupProposed", false)) finish()
+        else {
+            prefs.edit().putBoolean("backupProposed", true).apply()
+            proposeBackup = true
+        }
+    }
 }
 
 @Composable

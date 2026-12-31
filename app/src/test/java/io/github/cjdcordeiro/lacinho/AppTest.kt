@@ -8,12 +8,16 @@ import android.app.LocaleManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.LocaleList
+import android.provider.ContactsContract
+import android.provider.ContactsContract.CommonDataKinds.Event
 import android.view.WindowManager
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
@@ -41,6 +45,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowSystemClock as SystemClock
@@ -135,6 +140,71 @@ class AppTest {
             ui.onNodeWithText("July").performScrollTo().performClick()
             tap("Save person")
             ui.onNodeWithText("Graduation").assertIsDisplayed()
+        }
+    }
+
+    @Test fun addsPeopleFromContacts() {
+        Robolectric.setupContentProvider(FakeContacts::class.java, ContactsContract.AUTHORITY)
+        val photo = "content://com.android.contacts/display_photo/1"
+        val png = java.io.ByteArrayOutputStream().also { Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF3FBFA3.toInt()) }.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        shadowOf(app.contentResolver).registerInputStreamSupplier(android.net.Uri.parse(photo)) { png.toByteArray().inputStream() }
+        FakeContacts.rows = listOf(
+            arrayOf(2, "Rui Tavares", null, "--11-03", Event.TYPE_BIRTHDAY, null),
+            arrayOf(1, "Ana Silva", photo, "1990-05-12", Event.TYPE_BIRTHDAY, null),
+            arrayOf(1, "Ana Silva", photo, "--05-12", Event.TYPE_BIRTHDAY, null), // the same one, from another account
+            arrayOf(1, "Ana Silva", photo, "2015-09-20", Event.TYPE_ANNIVERSARY, null),
+            arrayOf(3, "Zé", null, "--06-24", Event.TYPE_CUSTOM, "Name day"),
+            arrayOf(4, "Broken", null, "soon", Event.TYPE_BIRTHDAY, null),
+            arrayOf(5, null, null, "--01-01", Event.TYPE_BIRTHDAY, null),
+        )
+        launch().use {
+            it.screenshot("welcome")
+            tap("Add from contacts")
+            it.screenshot("contacts-why")
+            shadowOf(app).grantPermissions(Manifest.permission.READ_CONTACTS)
+            it.moveToState(Lifecycle.State.STARTED)
+            it.moveToState(Lifecycle.State.RESUMED)
+            ui.waitUntil(5_000) { ui.onAllNodes(hasText("Ana Silva")).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithText("Choose who to add").assertIsNotEnabled()
+            ui.onNodeWithText("Broken").assertDoesNotExist()
+            tap("Select all")
+            ui.onNodeWithText("Add 3 people").assertIsDisplayed()
+            tap("Zé")
+            it.recreate()
+            ui.waitUntil(5_000) { ui.onAllNodes(hasText("Add 2 people")).fetchSemanticsNodes().isNotEmpty() }
+            Thread.sleep(300) // the photo
+            it.screenshot("contacts")
+            tap("Add 2 people")
+            ui.waitUntil(5_000) { ui.onAllNodes(hasText("Keep your list safe")).fetchSemanticsNodes().isNotEmpty() }
+            tap("Not now")
+            ui.onNodeWithText("Birthday, turns", substring = true).assertExists()
+            it.screenshot("contacts-added")
+
+            // Coming back offers only who's left.
+            ui.onNodeWithContentDescription("Add").performClick()
+            tap("Add from contacts")
+            ui.waitUntil(5_000) { ui.onAllNodes(hasText("Zé")).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithText("Ana Silva").assertDoesNotExist()
+        }
+        val (ana, rui) = Store.data.people
+        assertEquals(listOf(Celebration(Occasion.BIRTHDAY, MonthDay.of(5, 12), 1990), Celebration(Occasion.ANNIVERSARY, MonthDay.of(9, 20))), ana.celebrations)
+        assertTrue(ana.photo!!.startsWith("data:image/webp;base64,"))
+        assertEquals("Rui Tavares", rui.name)
+        assertEquals(2, Store.data.people.size)
+    }
+
+    @Test fun contactsStayClosedWithoutPermission() {
+        launch().use {
+            tap("Add from contacts")
+            tap("Look in my contacts")
+            it.onActivity { a ->
+                val asked = shadowOf(a).lastRequestedPermission
+                assertEquals(listOf(Manifest.permission.READ_CONTACTS), asked.requestedPermissions.toList())
+                a.onRequestPermissionsResult(asked.requestCode, asked.requestedPermissions, intArrayOf(PackageManager.PERMISSION_DENIED))
+            }
+            ui.onNodeWithText("Android won't ask again", substring = true).assertIsDisplayed()
+            tap("Open app settings")
+            assertEquals("android.settings.APPLICATION_DETAILS_SETTINGS", shadowOf(app).nextStartedActivity.action)
         }
     }
 

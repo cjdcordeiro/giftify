@@ -94,6 +94,9 @@ sealed interface Route : Serializable {
         val sharedTitle: String = "",
         private val key: String = newId(), // keeps two shares in a row apart
     ) : Route
+    data object Contacts : Route {
+        private fun readResolve(): Any = Contacts
+    }
     data object Settings : Route {
         private fun readResolve(): Any = Settings
     }
@@ -124,6 +127,7 @@ fun LacinhoApp(requested: Route?, onRequestHandled: () -> Unit) {
             is Route.Person -> PersonScreen(route.id, ::open, ::back)
             is Route.PersonForm -> PersonForm(route.id, ::back)
             is Route.GiftForm -> GiftForm(route, ::back)
+            Route.Contacts -> ContactsScreen(::back)
             Route.Settings -> SettingsScreen(::back)
         }
     }

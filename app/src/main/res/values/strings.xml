@@ -175,4 +175,24 @@
     <string name="locked_title">Your list is locked</string>
     <string name="locked_text">Use your phone\'s screen lock to open it.</string>
     <string name="unlock">Unlock</string>
+
+    <!-- Adding people from the phone's contacts -->
+    <string name="contacts_action">Add from contacts</string>
+    <string name="contacts_title">Add from contacts</string>
+    <string name="contacts_why">Lacinho looks for contacts with a birthday, an anniversary or another date saved, and you choose who to add. It copies their name, those dates and their photo into your list. It never changes your contacts, and it only looks when you open this page.</string>
+    <string name="contacts_allow">Look in my contacts</string>
+    <string name="contacts_refused">Android won\'t ask again. To allow it, open the app\'s settings, then Permissions, then Contacts.</string>
+    <string name="contacts_open_settings">Open app settings</string>
+    <string name="contacts_who">Who do you give gifts to? You can add other celebrations, such as Christmas, to each person later.</string>
+    <string name="contacts_none">There\'s nobody new to add. Only contacts with a birthday or another date saved show up here.</string>
+    <string name="contacts_choose">Choose who to add</string>
+    <plurals name="contacts_add">
+        <item quantity="one">Add %d person</item>
+        <item quantity="other">Add %d people</item>
+    </plurals>
+    <string name="contacts_select_all">Select all</string>
+    <string name="contacts_select_none">Select none</string>
+    <string name="contacts_too_many">That\'s more people than Lacinho can hold. Choose fewer.</string>
+    <!-- The name of a contact's date that has no label -->
+    <string name="contact_other_date">Special day</string>
 </resources>

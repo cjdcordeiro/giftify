@@ -173,4 +173,23 @@
     <string name="locked_title">Votre liste est verrouillée</string>
     <string name="locked_text">Utilisez le verrouillage d\'écran de votre téléphone pour l\'ouvrir.</string>
     <string name="unlock">Déverrouiller</string>
+
+    <!-- Adding people from the phone's contacts -->
+    <string name="contacts_action">Ajouter depuis les contacts</string>
+    <string name="contacts_title">Ajouter depuis les contacts</string>
+    <string name="contacts_why">Lacinho cherche les contacts qui ont un anniversaire, un anniversaire de mariage ou une autre date enregistrée, et vous choisissez qui ajouter. Leur nom, ces dates et leur photo sont copiés dans votre liste. Vos contacts ne sont jamais modifiés, et Lacinho ne les consulte que lorsque vous ouvrez cette page.</string>
+    <string name="contacts_allow">Chercher dans mes contacts</string>
+    <string name="contacts_refused">Android ne reposera pas la question. Pour donner l\'accès, ouvrez les paramètres de l\'appli, puis Autorisations, puis Contacts.</string>
+    <string name="contacts_open_settings">Ouvrir les paramètres de l\'appli</string>
+    <string name="contacts_who">À qui offrez-vous des cadeaux\u00A0? Vous pourrez ajouter d\'autres fêtes, comme Noël, à chaque personne plus tard.</string>
+    <string name="contacts_none">Il n\'y a personne de nouveau à ajouter. Seuls les contacts avec un anniversaire ou une autre date enregistrée apparaissent ici.</string>
+    <string name="contacts_choose">Choisissez qui ajouter</string>
+    <plurals name="contacts_add">
+        <item quantity="one">Ajouter %d personne</item>
+        <item quantity="other">Ajouter %d personnes</item>
+    </plurals>
+    <string name="contacts_select_all">Tout sélectionner</string>
+    <string name="contacts_select_none">Tout désélectionner</string>
+    <string name="contacts_too_many">C\'est plus de personnes que Lacinho ne peut en contenir. Choisissez-en moins.</string>
+    <string name="contact_other_date">Jour spécial</string>
 </resources>

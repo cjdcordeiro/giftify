@@ -173,4 +173,23 @@
     <string name="locked_title">A sua lista está bloqueada</string>
     <string name="locked_text">Use o bloqueio de ecrã do telemóvel para a abrir.</string>
     <string name="unlock">Desbloquear</string>
+
+    <!-- Adding people from the phone's contacts -->
+    <string name="contacts_action">Adicionar dos contactos</string>
+    <string name="contacts_title">Adicionar dos contactos</string>
+    <string name="contacts_why">O Lacinho procura contactos com um aniversário, um aniversário de casamento ou outra data guardada, e a escolha de quem adicionar é sua. O nome, essas datas e a fotografia são copiados para a sua lista. Os seus contactos nunca são alterados e só são consultados quando abre esta página.</string>
+    <string name="contacts_allow">Procurar nos meus contactos</string>
+    <string name="contacts_refused">O Android não volta a perguntar. Para dar acesso, abra as definições da aplicação, depois Permissões e depois Contactos.</string>
+    <string name="contacts_open_settings">Abrir definições da aplicação</string>
+    <string name="contacts_who">A quem dá prendas? Pode adicionar outras celebrações, como o Natal, a cada pessoa mais tarde.</string>
+    <string name="contacts_none">Não há ninguém novo para adicionar. Só aparecem aqui contactos com um aniversário ou outra data guardada.</string>
+    <string name="contacts_choose">Escolha quem adicionar</string>
+    <plurals name="contacts_add">
+        <item quantity="one">Adicionar %d pessoa</item>
+        <item quantity="other">Adicionar %d pessoas</item>
+    </plurals>
+    <string name="contacts_select_all">Selecionar tudo</string>
+    <string name="contacts_select_none">Não selecionar nada</string>
+    <string name="contacts_too_many">São mais pessoas do que o Lacinho consegue guardar. Escolha menos.</string>
+    <string name="contact_other_date">Dia especial</string>
 </resources>
