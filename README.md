@@ -2,6 +2,8 @@
 
 An Android app that remembers who you give gifts to, when, and what they'd like. *Lacinho* is Portuguese for a little loop of ribbon.
 
+![A 25-second tour of Lacinho: a gift idea is shared to the app in March, a reminder brings it back ten days before the birthday in August, and a swipe marks it as bought.](docs/launch.gif)
+
 - A timeline of upcoming celebrations, soonest first.
 - Gift ideas saved by name, by link, or by sharing a web page to the app, which reads the name, picture and price.
 - Tapping a gift searches shops for it.
