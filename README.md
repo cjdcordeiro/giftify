@@ -13,7 +13,7 @@ An Android app that remembers who you give gifts to, when, and what they'd like.
 - A home screen widget with the next celebrations. The taller it is, the more it shows. With the app locked it says nothing about gifts, like reminders.
 - Mother's Day and Father's Day follow the phone's region setting.
 - **Settings > Lock the app** asks for the phone's own screen lock (fingerprint, face or PIN) every time the app opens, hides the list from recent apps and screenshots, and leaves gifts out of reminders. It isn't part of the backup, so turn it on again on a new phone. A copy you save as a file isn't locked.
-- **Settings > Leave a tip** opens a web page for anyone who wants to say thanks. It unlocks nothing. It only shows once `tipPage` is set in `gradle.properties`, and a Google Play build must leave it out with `-PtipPage=`.
+- **Settings > Leave a tip** opens a web page for anyone who wants to say thanks. It unlocks nothing. The page is `tipPage` in `gradle.properties`; a Google Play build must leave the section out with `-PtipPage=`.
 - In English, French, Portuguese (as spoken in Portugal) and Spanish. It follows the phone's language, and on Android 13 and later you can pick another one for Lacinho alone in the phone's settings.
 - No account and no server. The app only goes online to read the pages you save.
 

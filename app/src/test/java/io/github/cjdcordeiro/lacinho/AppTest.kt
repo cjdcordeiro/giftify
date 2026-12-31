@@ -515,7 +515,7 @@ class AppTest {
                 ui.onNodeWithText("Load a copy").assertExists()
                 ui.onNodeWithText("Leave a tip").assertDoesNotExist()
             }
-            tipPage = "https://tips.example/lacinho"
+            tipPage = built.ifEmpty { "https://tips.example/lacinho" }
             launch().use {
                 ui.onNodeWithContentDescription("Settings").performClick()
                 ui.onNodeWithText("Open the tip page").performScrollTo()
