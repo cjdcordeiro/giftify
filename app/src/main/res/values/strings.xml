@@ -195,4 +195,10 @@
     <string name="contacts_too_many">That\'s more people than Lacinho can hold. Choose fewer.</string>
     <!-- The name of a contact's date that has no label -->
     <string name="contact_other_date">Special day</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_description">The next celebrations, soonest first</string>
+    <string name="widget_sample_name" translatable="false">Ana</string>
+    <string name="widget_sample_day" translatable="false">12</string>
+    <string name="widget_sample_month" translatable="false">05</string>
 </resources>

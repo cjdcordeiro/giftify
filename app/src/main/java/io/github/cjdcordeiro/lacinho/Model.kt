@@ -169,6 +169,9 @@ private fun fathersDay(year: Int, country: String): LocalDate = when (country) {
 data class Upcoming(val person: Person, val celebration: Celebration, val date: LocalDate) {
     /** The age being reached that day. */
     val turning get() = celebration.age(date)
+
+    fun occasion(res: Resources): String =
+        celebration.label(res).let { label -> turning?.let { res.getQuantityString(R.plurals.turning, it, label, it) } ?: label }
 }
 
 data class Data(val people: List<Person> = emptyList(), val gifts: List<Gift> = emptyList()) {

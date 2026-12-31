@@ -192,4 +192,7 @@
     <string name="contacts_select_none">Tout désélectionner</string>
     <string name="contacts_too_many">C\'est plus de personnes que Lacinho ne peut en contenir. Choisissez-en moins.</string>
     <string name="contact_other_date">Jour spécial</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_description">Les prochaines fêtes, la plus proche en premier</string>
 </resources>

@@ -12,6 +12,8 @@
 
 **Craft.** Edges line up across the ribbon, text never touches it, and each screen has one main action.
 
+**The widget.** The same page colours, with the next date set larger. It has no ribbon and uses the phone's own typeface, because home screens can't load the app's.
+
 ## Theme
 
 | Colour | Light | Dark | Used for |

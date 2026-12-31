@@ -40,6 +40,7 @@ object Lock {
         prefs.edit().putBoolean("lock", on).apply()
         enabled = on
         open = true
+        Store.onChange()
     }
 
     fun open() { open = true }

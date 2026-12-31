@@ -192,4 +192,7 @@
     <string name="contacts_select_none">Não selecionar nada</string>
     <string name="contacts_too_many">São mais pessoas do que o Lacinho consegue guardar. Escolha menos.</string>
     <string name="contact_other_date">Dia especial</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_description">As próximas celebrações, a mais próxima primeiro</string>
 </resources>

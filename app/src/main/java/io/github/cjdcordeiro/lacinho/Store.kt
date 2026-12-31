@@ -20,6 +20,9 @@ object Store {
     var data by mutableStateOf(Data())
         private set
 
+    /** Called after a change that shows outside the app. */
+    var onChange = {}
+
     fun open(f: File) {
         file = AtomicFile(f)
         data = if (f.exists()) parseBookmarks(file.readFully().decodeToString()) else Data()
@@ -36,6 +39,7 @@ object Store {
             throw e
         }
         data = changed
+        onChange()
     }
 }
 
@@ -46,11 +50,14 @@ class App : Application() {
         Lock.load(this)
         readCountry()
         scheduleReminders(this)
+        Store.onChange = { refreshWidgets(this) }
+        refreshWidgets(this)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         readCountry()
+        refreshWidgets(this)
     }
 
     /** With a language chosen just for this app, the default locale is that language and has no region. */

@@ -1,3 +1,6 @@
 <resources>
     <style name="Theme.Lacinho" parent="android:Theme.Material.NoActionBar" />
+    <color name="widget_page">#12142E</color>
+    <color name="widget_text">#ECEDFA</color>
+    <color name="widget_muted">#B9BCDD</color>
 </resources>
