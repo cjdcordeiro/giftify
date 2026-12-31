@@ -118,6 +118,12 @@ class BookmarksTest {
         assertThrows(TooBig::class.java) { read((1..501).joinToString("") { """<H3 DATA-CELEBRATIONS="">$it</H3>""" }) }
         assertThrows(TooBig::class.java) { read((1..5_001).joinToString("") { """<A HREF="https://shop.example/$it">$it</A>""" }) }
         assertThrows(TooBig::class.java) { read("""<H3 DATA-CELEBRATIONS="${(1..51).joinToString(";") { "OTHER,,,$it" }}">Ana</H3>""") }
+        // Three links that are short to send once, but not once for each of 500 people.
+        val shared = (1..3).joinToString("") { """<DT><A HREF="https://shop.example/$it?${"&".repeat(3_900)}" DATA-SHARED="$it">$it</A>""" }
+        val again = (1..3).joinToString("") { """<DT><A HREF="" DATA-SHARED="$it">$it</A>""" }
+        fun people(n: Int) = (1..n).joinToString("") { """<DT><H3 DATA-ID="$it" DATA-CELEBRATIONS="">$it</H3><DL>${if (it == 1) shared else again}</DL>""" }
+        assertEquals(3, read("<DL>${people(2)}</DL>").gifts.size)
+        assertThrows(TooBig::class.java) { read("<DL>${people(500)}</DL>") }
         assertThrows(TooBig::class.java) { read(" ".repeat(25 * 1024 * 1024 + 1)) }
     }
 

@@ -159,6 +159,17 @@ class ModelTest {
         assertEquals(listOf("1", "2", "3", "4", "5", "and 2 more"), text(*(1..7).map { gift("$it") }.toTypedArray()).second)
     }
 
+    /** Eid al-Fitr comes round in 354 days, so a year can hold two. */
+    @Test fun aGiftIsReadyUntilTheNextCelebrationAfterItWasBought() {
+        val ana = Person("a", "Ana", listOf(Celebration(EID_AL_FITR), Celebration(HANUKKAH)))
+        for (today in listOf("2027-02-20", "2027-03-12", "2027-12-31", "2030-12-30").map(LocalDate::parse)) {
+            val days = (-400L..20L step 7).map(today::plusDays)
+            val data = Data(listOf(ana), days.map { Gift(personIds = setOf("a"), name = "$it", boughtOn = mapOf("a" to it)) })
+            val ready = days.count { day -> day > today.minusYears(1) && ana.celebrations.none { it.next(day)!! < today } }
+            assertEquals("$today", ready, data.giftsReady(ana, today))
+        }
+    }
+
     @Test fun boughtFollowsThePersonInAMerge() {
         val day = LocalDate.of(2027, 1, 1)
         val merged = Data(listOf(Person("a", "Ana", emptyList())))

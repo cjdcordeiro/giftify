@@ -206,8 +206,12 @@ data class Data(val people: List<Person> = emptyList(), val gifts: List<Gift> = 
     /** How many gifts are bought and waiting. One bought before their last celebration was given then, so it isn't counted. */
     fun giftsReady(p: Person, today: LocalDate): Int {
         val dates = giftsFor(p.id).mapNotNull { it.boughtOn[p.id] }.filter { it > today.minusYears(1) }
-        val given = dates.toSet().filter { day -> p.celebrations.any { c -> c.next(day)?.let { it < today } == true } }
-        return dates.count { it !in given }
+        if (dates.isEmpty()) return 0
+        // Walking a calendar is slow, so do it once per celebration and not for every gift.
+        val lastGiven = p.celebrations.mapNotNull { c ->
+            generateSequence(c.next(today.minusYears(1))) { c.next(it.plusDays(1)) }.takeWhile { it < today }.lastOrNull()
+        }.maxOrNull()
+        return dates.count { lastGiven == null || it > lastGiven }
     }
 
     /** What's ready and what's left to choose from. */

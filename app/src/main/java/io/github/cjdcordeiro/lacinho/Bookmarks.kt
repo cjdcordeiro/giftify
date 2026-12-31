@@ -42,6 +42,8 @@ fun readCopy(input: InputStream): Data {
 
 fun Data.checkSize() = apply {
     if (people.size > 500 || gifts.sumOf { maxOf(1, it.personIds.size) } > 5_000 || people.any { it.celebrations.size > 50 }) throw TooBig()
+    // A small file can become a big one: a shared gift is written once for every person.
+    if (toBookmarks().encodeToByteArray().size > MAX_FILE) throw TooBig()
 }
 
 /** Google's Shopping results for this gift. */
