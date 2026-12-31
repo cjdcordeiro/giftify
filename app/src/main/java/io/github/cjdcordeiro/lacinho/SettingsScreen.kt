@@ -41,6 +41,9 @@ const val GOOGLE_BACKUP =
     "Your list is a bookmarks file, and Android puts that same file in your phone's Google backup, usually once a day. " +
         "It comes back when you set up a new phone with that backup, or install the app again. Check that backup is turned on."
 
+/** Where tips are left, or empty for no tip section. Set in gradle.properties. */
+var tipPage = BuildConfig.TIP_PAGE
+
 @Composable
 fun SettingsScreen(back: () -> Unit) {
     val context = LocalContext.current
@@ -107,6 +110,16 @@ fun SettingsScreen(back: () -> Unit) {
             val buttonColors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
             OutlinedButton({ saveCopy.launch("lacinho.html") }, Modifier.fillMaxWidth(), colors = buttonColors) { Text("Save a copy", Modifier.padding(vertical = 6.dp)) }
             OutlinedButton({ loadCopy.launch(arrayOf("text/html", "application/octet-stream")) }, Modifier.fillMaxWidth(), colors = buttonColors) { Text("Load a copy", Modifier.padding(vertical = 6.dp)) }
+
+            if (tipPage.isNotEmpty()) {
+                Text("Leave a tip", Modifier.padding(top = 20.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Lacinho is free, and everything in it works whether you tip or not. If you'd like to thank the person who makes it, " +
+                        "you can leave a tip on a web page.",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                OutlinedButton({ openWeb(context, tipPage) }, Modifier.fillMaxWidth(), colors = buttonColors) { Text("Open the tip page", Modifier.padding(vertical = 6.dp)) }
+            }
         }
     }
 }

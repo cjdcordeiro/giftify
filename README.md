@@ -9,6 +9,7 @@ An Android app that remembers who you give gifts to, when, and what they'd like.
 - Reminders 14 days before, 3 days before, and on the day, at about 9:00.
 - Mother's Day and Father's Day follow the phone's region setting.
 - **Settings > Lock the app** asks for the phone's own screen lock (fingerprint, face or PIN) every time the app opens, hides the list from recent apps and screenshots, and leaves gift counts out of reminders. It isn't part of the backup, so turn it on again on a new phone. A copy you save as a file isn't locked.
+- **Settings > Leave a tip** opens a web page for anyone who wants to say thanks. It unlocks nothing. It only shows once `tipPage` is set in `gradle.properties`, and a Google Play build must leave it out with `-PtipPage=`.
 - No account and no server. The app only goes online to read the pages you save.
 
 ## Your data

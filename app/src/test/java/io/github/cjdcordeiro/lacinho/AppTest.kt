@@ -404,6 +404,28 @@ class AppTest {
         }
     }
 
+    @Test fun tipOnlyWithAPage() {
+        val built = tipPage
+        try {
+            tipPage = ""
+            launch().use {
+                ui.onNodeWithContentDescription("Settings").performClick()
+                ui.onNodeWithText("Load a copy").assertExists()
+                ui.onNodeWithText("Leave a tip").assertDoesNotExist()
+            }
+            tipPage = "https://tips.example/lacinho"
+            launch().use {
+                ui.onNodeWithContentDescription("Settings").performClick()
+                ui.onNodeWithText("Open the tip page").performScrollTo()
+                it.screenshot("tip")
+                tap("Open the tip page")
+                assertEquals(tipPage, shadowOf(app).nextStartedActivity.dataString)
+            }
+        } finally {
+            tipPage = built
+        }
+    }
+
     @Test @Config(qualifiers = "+night") fun darkTheme() {
         Store.update { Data(listOf(ana, rui), listOf(lamp, Gift(personIds = emptySet(), name = "Board game"))) }
         launch().use { it.screenshot("timeline-dark") }
