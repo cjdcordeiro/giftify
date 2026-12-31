@@ -36,4 +36,8 @@ The look is described in [docs/design.md](docs/design.md).
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE). Bundled: Bricolage Grotesque (SIL OFL 1.1), jsoup (MIT), AndroidX and Kotlin (Apache 2.0).
+Copyright (C) 2026 Cristovao Cordeiro
+
+Lacinho is free software under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). It comes with no warranty. Anyone may use, change and sell it, but whoever passes on a copy, changed or not, must offer its source code under the same license.
+
+Bundled: Bricolage Grotesque (SIL OFL 1.1), jsoup (MIT), AndroidX and Kotlin (Apache 2.0).
