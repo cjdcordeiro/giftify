@@ -3,6 +3,7 @@ package io.github.cjdcordeiro.lacinho
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
@@ -53,6 +54,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -65,7 +67,10 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-fun LocalDate.format(pattern: String): String = format(DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH))
+/** The language the app is shown in. On a phone set to one it doesn't speak, that's English. */
+fun language(res: Resources): Locale = Locale.forLanguageTag(res.getString(R.string.language_tag))
+
+fun LocalDate.format(res: Resources, pattern: String): String = format(DateTimeFormatter.ofPattern(pattern, language(res)))
 
 @Composable
 fun rememberPicture(dataUri: String?): ImageBitmap? = remember(dataUri) { readPicture(dataUri) }
@@ -138,7 +143,7 @@ fun FormPage(
 @Composable
 fun PageBar(onBack: () -> Unit, actions: @Composable () -> Unit = {}) =
     Row(Modifier.fillMaxWidth().safeTop().padding(horizontal = 8.dp, vertical = 4.dp), Arrangement.SpaceBetween) {
-        IconAction(R.drawable.ic_back, "Back", onBack)
+        IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack)
         Row { actions() }
     }
 
@@ -169,9 +174,9 @@ fun DeleteButton(label: String, question: String, onDelete: () -> Unit) {
     if (asking) AlertDialog(
         onDismissRequest = { asking = false },
         title = { Text(question) },
-        text = { Text("This can't be undone.") },
-        confirmButton = { TextButton({ asking = false; onDelete() }) { Text("Delete") } },
-        dismissButton = { TextButton({ asking = false }) { Text("Keep") } },
+        text = { Text(stringResource(R.string.cannot_undo)) },
+        confirmButton = { TextButton({ asking = false; onDelete() }) { Text(stringResource(R.string.delete)) } },
+        dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.keep)) } },
     )
 }
 
@@ -179,7 +184,7 @@ fun openWeb(context: Context, url: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, "Install a web browser to open this", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, R.string.no_browser, Toast.LENGTH_LONG).show()
     }
 }
 

@@ -10,6 +10,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.os.Build
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -70,33 +71,34 @@ fun canNotify(context: Context) = Build.VERSION.SDK_INT < 33 ||
     context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
 /** What a reminder says under its title, and the ideas it lists when nothing is bought yet. */
-fun reminderText(data: Data, person: Person, today: LocalDate): Pair<String, List<String>> {
-    if (data.giftsReady(person, today) > 0) return data.giftSummary(person, today) to emptyList()
+fun reminderText(res: Resources, data: Data, person: Person, today: LocalDate): Pair<String, List<String>> {
+    if (data.giftsReady(person, today) > 0) return data.giftSummary(res, person, today) to emptyList()
     val ideas = data.ideasFor(person).map { it.name }
-    if (ideas.isEmpty()) return "Nothing bought yet, and no gift ideas saved" to emptyList()
+    if (ideas.isEmpty()) return res.getString(R.string.reminder_nothing) to emptyList()
     val more = ideas.size - IDEAS_SHOWN
-    return "Nothing bought yet. Your ideas: ${ideas.take(IDEAS_SHOWN).joinToString()}" to
-        ideas.take(IDEAS_SHOWN) + if (more > 0) listOf("and $more more") else emptyList()
+    return "${res.getString(R.string.reminder_ideas)} ${ideas.take(IDEAS_SHOWN).joinToString()}" to
+        ideas.take(IDEAS_SHOWN) + if (more > 0) listOf(res.getQuantityString(R.plurals.reminder_more, more, more)) else emptyList()
 }
 
 private fun notify(context: Context, u: Upcoming, today: LocalDate) {
+    val res = context.resources
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(
-        NotificationChannel("celebrations", "Upcoming celebrations", NotificationManager.IMPORTANCE_DEFAULT),
+        NotificationChannel("celebrations", res.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_DEFAULT),
     )
     val id = (u.person.id + u.celebration).hashCode()
     val open = Intent(context, MainActivity::class.java).putExtra(EXTRA_PERSON, u.person.id)
     // With the app locked, a reminder says nothing about gifts: anyone can read it without unlocking.
-    val (text, ideas) = if (Lock.enabled) null to emptyList() else reminderText(Store.data, u.person, today)
+    val (text, ideas) = if (Lock.enabled) null to emptyList() else reminderText(res, Store.data, u.person, today)
     val list = if (ideas.isEmpty()) null else Notification.InboxStyle().also { style ->
-        style.addLine("Nothing bought yet. Your ideas:")
+        style.addLine(res.getString(R.string.reminder_ideas))
         ideas.forEach(style::addLine)
     }
     manager.notify(
         id,
         Notification.Builder(context, "celebrations")
             .setSmallIcon(R.drawable.ic_loop)
-            .setContentTitle("${u.person.name}: ${u.celebration.label} ${countdown(today, u.date)}")
+            .setContentTitle(res.getString(R.string.reminder_title, u.person.name, u.celebration.label(res), countdown(res, today, u.date)))
             .setContentText(text)
             .setStyle(list)
             .setContentIntent(PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
@@ -105,8 +107,5 @@ private fun notify(context: Context, u: Upcoming, today: LocalDate) {
     )
 }
 
-fun ideasSaved(count: Int) = when (count) {
-    0 -> "No gift ideas yet"
-    1 -> "1 gift idea"
-    else -> "$count gift ideas"
-}
+fun ideasSaved(res: Resources, count: Int): String =
+    if (count == 0) res.getString(R.string.no_ideas) else res.getQuantityString(R.plurals.gift_ideas, count, count)

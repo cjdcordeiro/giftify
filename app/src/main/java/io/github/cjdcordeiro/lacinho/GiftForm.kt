@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -84,19 +85,19 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
         back()
     }
 
-    FormPage(if (existing == null) "Add a gift" else "Edit gift", "Save gift", ::save, back) {
+    FormPage(if (existing == null) stringResource(R.string.add_a_gift) else stringResource(R.string.edit_gift), stringResource(R.string.save_gift), ::save, back) {
         OutlinedTextField(
             link, { link = it.trim() }, Modifier.fillMaxWidth(),
-            label = { Text("Link (optional)") }, singleLine = true,
+            label = { Text(stringResource(R.string.gift_link)) }, singleLine = true,
             isError = showProblems && link.isNotBlank() && url == null,
             supportingText = {
                 Text(
                     when {
-                        reading -> "Reading the page"
-                        readFailed && name.isNotBlank() -> "This page didn't share its details. Check the name."
-                        readFailed -> "This page didn't share its details. Type the name yourself."
-                        showProblems && link.isNotBlank() && url == null -> "Enter a web address, or leave it empty"
-                        else -> "The name, picture and price are filled in from the page."
+                        reading -> stringResource(R.string.link_reading)
+                        readFailed && name.isNotBlank() -> stringResource(R.string.link_check_name)
+                        readFailed -> stringResource(R.string.link_type_name)
+                        showProblems && link.isNotBlank() && url == null -> stringResource(R.string.link_invalid)
+                        else -> stringResource(R.string.link_help)
                     },
                 )
             },
@@ -105,19 +106,19 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
         if (reading) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (image != null && url != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             GiftPicture(image)
-            TextButton({ image = null }) { Text("Remove picture") }
+            TextButton({ image = null }) { Text(stringResource(R.string.remove_picture)) }
         }
         OutlinedTextField(
             name, { name = it.oneLine(); typedName = it.isNotBlank() }, Modifier.fillMaxWidth(),
-            label = { Text("Gift name") }, isError = showProblems && name.isBlank(), maxLines = 5,
-            supportingText = if (showProblems && name.isBlank()) ({ Text("Enter a name") }) else null,
+            label = { Text(stringResource(R.string.gift_name)) }, isError = showProblems && name.isBlank(), maxLines = 5,
+            supportingText = if (showProblems && name.isBlank()) ({ Text(stringResource(R.string.enter_name)) }) else null,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
         Column {
-            Text("Who is it for?", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.who_for), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             Text(
-                if (Store.data.people.isEmpty()) "You can save this now and choose someone after you've added them."
-                else "Choose one person or more, or nobody yet.",
+                if (Store.data.people.isEmpty()) stringResource(R.string.who_for_nobody)
+                else stringResource(R.string.who_for_help),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -132,9 +133,9 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
         }
         OutlinedTextField(
             price, { price = it.take(MAX_TEXT); typedPrice = it.isNotBlank() }, Modifier.fillMaxWidth(),
-            label = { Text("Price (optional)") }, singleLine = true,
+            label = { Text(stringResource(R.string.gift_price)) }, singleLine = true,
         )
-        if (existing != null) DeleteButton("Delete gift", if (existing.personIds.size > 1) "Delete ${existing.name} for everyone?" else "Delete ${existing.name}?") {
+        if (existing != null) DeleteButton(stringResource(R.string.delete_gift), if (existing.personIds.size > 1) stringResource(R.string.delete_gift_for_all, existing.name) else stringResource(R.string.delete_gift_question, existing.name)) {
             Store.update { withoutGift(existing.id) }
             back()
         }

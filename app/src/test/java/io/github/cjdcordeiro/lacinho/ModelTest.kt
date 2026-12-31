@@ -1,5 +1,7 @@
 package io.github.cjdcordeiro.lacinho
 
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
 import io.github.cjdcordeiro.lacinho.Occasion.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -13,6 +15,7 @@ import java.time.MonthDay
 @RunWith(RobolectricTestRunner::class)
 class ModelTest {
     private val today = LocalDate.of(2027, 1, 10)
+    private val res = ApplicationProvider.getApplicationContext<Application>().resources
     private fun next(o: Occasion, country: String = "US", from: LocalDate = today) =
         Celebration(o).next(from, country).toString()
 
@@ -117,7 +120,7 @@ class ModelTest {
     @Test fun boughtGiftsCountUntilTheyreGiven() {
         val ana = Person("a", "Ana", listOf(Celebration(BIRTHDAY, MonthDay.of(5, 12))))
         fun gift(day: String?) = Gift(personIds = setOf("a"), name = "$day", boughtOn = if (day == null) emptyMap() else mapOf("a" to LocalDate.parse(day)))
-        fun summary(on: String, vararg days: String?) = Data(listOf(ana), days.map(::gift)).giftSummary(ana, LocalDate.parse(on))
+        fun summary(on: String, vararg days: String?) = Data(listOf(ana), days.map(::gift)).giftSummary(res, ana, LocalDate.parse(on))
         assertEquals("No gift ideas yet", summary("2027-05-01"))
         assertEquals("1 gift bought, 1 gift idea", summary("2027-05-01", "2027-04-20", null))
         assertEquals("2 gifts bought", summary("2027-05-12", "2027-04-20", "2027-05-12"))
@@ -147,7 +150,7 @@ class ModelTest {
         val ana = Person("a", "Ana", listOf(Celebration(BIRTHDAY, MonthDay.of(1, 20))))
         fun gift(name: String, vararg bought: Pair<String, String>) =
             Gift(personIds = setOf("a", "b"), name = name, boughtOn = bought.associate { it.first to LocalDate.parse(it.second) })
-        fun text(vararg gifts: Gift) = reminderText(Data(listOf(ana), gifts.toList()), ana, today)
+        fun text(vararg gifts: Gift) = reminderText(res, Data(listOf(ana), gifts.toList()), ana, today)
         assertEquals("Nothing bought yet, and no gift ideas saved" to emptyList<String>(), text())
         assertEquals("Nothing bought yet. Your ideas: Lamp, Book" to listOf("Lamp", "Book"), text(gift("Lamp"), gift("Book", "b" to "2027-01-05")))
         assertEquals("1 gift bought, 1 gift idea" to emptyList<String>(), text(gift("Lamp"), gift("Book", "a" to "2027-01-05")))

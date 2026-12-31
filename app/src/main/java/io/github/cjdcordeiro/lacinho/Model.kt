@@ -1,5 +1,6 @@
 package io.github.cjdcordeiro.lacinho
 
+import android.content.res.Resources
 import android.icu.util.HebrewCalendar
 import android.icu.util.TimeZone
 import java.io.Serializable
@@ -17,6 +18,7 @@ import java.time.temporal.TemporalAdjusters.dayOfWeekInMonth
 import java.time.temporal.TemporalAdjusters.lastInMonth
 import java.util.Locale
 import java.util.UUID
+import androidx.annotation.StringRes
 
 fun newId() = UUID.randomUUID().toString()
 
@@ -38,20 +40,20 @@ data class Gift(
 )
 
 /** Days when gifts are common. Any other day is OTHER, with a name. [asksDate] marks the occasions whose day only the user knows. */
-enum class Occasion(val label: String, val asksDate: Boolean = false) {
-    BIRTHDAY("Birthday", true),
-    CHRISTMAS("Christmas"),
-    VALENTINES("Valentine's Day"),
-    MOTHERS_DAY("Mother's Day"),
-    FATHERS_DAY("Father's Day"),
-    ANNIVERSARY("Wedding anniversary", true),
-    EASTER("Easter"),
-    HANUKKAH("Hanukkah"),
-    EID_AL_FITR("Eid al-Fitr"),
-    EID_AL_ADHA("Eid al-Adha"),
-    DIWALI("Diwali"),
-    LUNAR_NEW_YEAR("Lunar New Year"),
-    OTHER("Other", true),
+enum class Occasion(@param:StringRes val label: Int, val asksDate: Boolean = false) {
+    BIRTHDAY(R.string.occasion_birthday, true),
+    CHRISTMAS(R.string.occasion_christmas),
+    VALENTINES(R.string.occasion_valentines),
+    MOTHERS_DAY(R.string.occasion_mothers_day),
+    FATHERS_DAY(R.string.occasion_fathers_day),
+    ANNIVERSARY(R.string.occasion_anniversary, true),
+    EASTER(R.string.occasion_easter),
+    HANUKKAH(R.string.occasion_hanukkah),
+    EID_AL_FITR(R.string.occasion_eid_al_fitr),
+    EID_AL_ADHA(R.string.occasion_eid_al_adha),
+    DIWALI(R.string.occasion_diwali),
+    LUNAR_NEW_YEAR(R.string.occasion_lunar_new_year),
+    OTHER(R.string.occasion_other, true),
 }
 
 data class Celebration(
@@ -60,7 +62,7 @@ data class Celebration(
     val year: Int? = null, // birth year, only for birthdays
     val name: String? = null, // only for OTHER
 ) : Serializable {
-    val label get() = name ?: occasion.label
+    fun label(res: Resources) = name ?: res.getString(occasion.label)
 
     /** The next time this happens, [from] included. Null when the date isn't known. */
     fun next(from: LocalDate, country: String = Locale.getDefault().country): LocalDate? =
@@ -203,11 +205,11 @@ data class Data(val people: List<Person> = emptyList(), val gifts: List<Gift> = 
     }
 
     /** What's ready and what's left to choose from. */
-    fun giftSummary(p: Person, today: LocalDate): String {
+    fun giftSummary(res: Resources, p: Person, today: LocalDate): String {
         val ideas = ideasFor(p)
         val ready = giftsReady(p, today)
-        val readyText = if (ready == 1) "1 gift bought" else "$ready gifts bought"
-        return if (ready == 0) ideasSaved(ideas.size) else if (ideas.isEmpty()) readyText else "$readyText, ${ideasSaved(ideas.size).lowercase()}"
+        val readyText = res.getQuantityString(R.plurals.gifts_bought, ready, ready)
+        return if (ready == 0) ideasSaved(res, ideas.size) else if (ideas.isEmpty()) readyText else "$readyText, ${ideasSaved(res, ideas.size).lowercase()}"
     }
 
     fun withoutGift(id: String) = copy(gifts = gifts.filter { it.id != id })
@@ -242,8 +244,8 @@ data class Data(val people: List<Person> = emptyList(), val gifts: List<Gift> = 
     }
 }
 
-fun countdown(today: LocalDate, date: LocalDate): String = when (val days = ChronoUnit.DAYS.between(today, date)) {
-    0L -> "today"
-    1L -> "tomorrow"
-    else -> "in $days days"
+fun countdown(res: Resources, today: LocalDate, date: LocalDate): String = when (val days = ChronoUnit.DAYS.between(today, date)) {
+    0L -> res.getString(R.string.today)
+    1L -> res.getString(R.string.tomorrow)
+    else -> res.getQuantityString(R.plurals.in_days, days.toInt(), days.toInt())
 }

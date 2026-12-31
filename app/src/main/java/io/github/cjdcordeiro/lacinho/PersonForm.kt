@@ -2,11 +2,13 @@ package io.github.cjdcordeiro.lacinho
 
 import android.Manifest
 import android.content.Context
+import android.content.res.Resources
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -30,6 +32,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -41,7 +45,6 @@ import java.time.Month
 import java.time.MonthDay
 import java.time.Year
 import java.time.format.TextStyle
-import java.util.Locale
 
 /** A celebration as it's being typed. */
 private data class Draft(
@@ -50,11 +53,11 @@ private data class Draft(
     constructor(c: Celebration) : this(c.occasion, c.day?.dayOfMonth?.toString().orEmpty(), c.day?.monthValue, c.year?.toString().orEmpty(), c.name.orEmpty())
 
     /** What to fix, or null when it's complete. */
-    fun problem(): String? {
+    @StringRes fun problem(): Int? {
         if (!occasion.asksDate) return null
-        if (occasion == Occasion.OTHER && name.isBlank()) return "Name this celebration"
-        if (month == null || monthDay() == null) return "Enter a valid day and month"
-        if (year.isNotEmpty() && year.toIntOrNull() !in 1900..Year.now().value) return "Enter a birth year from 1900, or leave it empty"
+        if (occasion == Occasion.OTHER && name.isBlank()) return R.string.problem_name
+        if (month == null || monthDay() == null) return R.string.problem_date
+        if (year.isNotEmpty() && year.toIntOrNull() !in 1900..Year.now().value) return R.string.problem_year
         return null
     }
 
@@ -107,25 +110,25 @@ fun PersonForm(id: String?, back: () -> Unit) {
     }
 
     // Once saved, the form is only a backdrop for the questions that follow the first person.
-    FormPage(if (existing == null) "Add a person" else "Edit person", "Save person", { if (!proposeBackup) save() }, back) {
+    FormPage(if (existing == null) stringResource(R.string.add_a_person) else stringResource(R.string.edit_person), stringResource(R.string.save_person), { if (!proposeBackup) save() }, back) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(name, photo, 72.dp)
             Column {
                 TextButton({ pickPhoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }) {
-                    Text(if (photo == null) "Add photo (optional)" else "Change photo")
+                    Text(if (photo == null) stringResource(R.string.add_photo) else stringResource(R.string.change_photo))
                 }
-                if (photo != null) TextButton({ photo = null }) { Text("Remove photo") }
+                if (photo != null) TextButton({ photo = null }) { Text(stringResource(R.string.remove_photo)) }
             }
         }
-        if (photoFailed) ErrorText("That photo couldn't be read. Try another one.")
+        if (photoFailed) ErrorText(stringResource(R.string.photo_failed))
         OutlinedTextField(
             name, { name = it.replace("\n", "").take(MAX_TEXT) }, Modifier.fillMaxWidth(),
-            label = { Text("Name") }, singleLine = true, isError = showProblems && name.isBlank(),
-            supportingText = if (showProblems && name.isBlank()) ({ Text("Enter a name") }) else null,
+            label = { Text(stringResource(R.string.person_name)) }, singleLine = true, isError = showProblems && name.isBlank(),
+            supportingText = if (showProblems && name.isBlank()) ({ Text(stringResource(R.string.enter_name)) }) else null,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
         )
-        Text("When do you give them gifts?", style = MaterialTheme.typography.titleLarge)
-        if (showProblems && drafts.isEmpty()) ErrorText("Choose at least one celebration")
+        Text(stringResource(R.string.when_gifts), style = MaterialTheme.typography.titleLarge)
+        if (showProblems && drafts.isEmpty()) ErrorText(stringResource(R.string.choose_celebration))
         // Above the choices, so picking "Birthday" visibly asks for the day.
         drafts.forEachIndexed { i, draft ->
             if (draft.occasion.asksDate) DateFields(
@@ -143,11 +146,11 @@ fun PersonForm(id: String?, back: () -> Unit) {
                         // "Other" can be added many times, so its rows are removed one by one.
                         drafts = ArrayList(if (chosen && occasion != Occasion.OTHER) drafts.filter { it.occasion != occasion } else drafts + Draft(occasion))
                     },
-                    label = { Text(occasion.label) },
+                    label = { Text(stringResource(occasion.label)) },
                 )
             }
         }
-        if (existing != null) DeleteButton("Delete person", "Delete ${existing.name} and their gift ideas?") {
+        if (existing != null) DeleteButton(stringResource(R.string.delete_person), stringResource(R.string.delete_person_question, existing.name)) {
             Store.update { withoutPerson(existing.id) }
             back()
         }
@@ -155,10 +158,10 @@ fun PersonForm(id: String?, back: () -> Unit) {
 
     if (proposeBackup) AlertDialog(
         onDismissRequest = ::finish,
-        title = { Text("Keep your list safe") },
-        text = { Text(GOOGLE_BACKUP) },
-        confirmButton = { TextButton({ openBackupSettings(context); finish() }) { Text("Open backup settings") } },
-        dismissButton = { TextButton(::finish) { Text("Not now") } },
+        title = { Text(stringResource(R.string.backup_title)) },
+        text = { Text(stringResource(R.string.google_backup_text)) },
+        confirmButton = { TextButton({ openBackupSettings(context); finish() }) { Text(stringResource(R.string.open_backup)) } },
+        dismissButton = { TextButton(::finish) { Text(stringResource(R.string.not_now)) } },
     )
 }
 
@@ -167,33 +170,34 @@ private fun DateFields(draft: Draft, showProblem: Boolean, onChange: (Draft) -> 
     verticalArrangement = Arrangement.spacedBy(8.dp),
 ) {
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Text(if (draft.occasion == Occasion.OTHER) "Other celebration" else draft.occasion.label, style = MaterialTheme.typography.titleMedium)
-        IconAction(R.drawable.ic_close, "Remove ${draft.occasion.label}", onRemove)
+        Text(if (draft.occasion == Occasion.OTHER) stringResource(R.string.other_celebration) else stringResource(draft.occasion.label), style = MaterialTheme.typography.titleMedium)
+        IconAction(R.drawable.ic_close, stringResource(R.string.remove_item, stringResource(draft.occasion.label)), onRemove)
     }
     if (draft.occasion == Occasion.OTHER) OutlinedTextField(
         draft.name, { onChange(draft.copy(name = it.take(MAX_TEXT))) }, Modifier.fillMaxWidth(),
-        label = { Text("Celebration name") }, singleLine = true,
+        label = { Text(stringResource(R.string.celebration_name)) }, singleLine = true,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
     )
+    val res = LocalResources.current
     val number = KeyboardOptions(keyboardType = KeyboardType.Number)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             draft.day, { onChange(draft.copy(day = it.filter(Char::isDigit).take(2))) }, Modifier.width(76.dp),
-            label = { Text("Day") }, singleLine = true, keyboardOptions = number,
+            label = { Text(stringResource(R.string.day)) }, singleLine = true, keyboardOptions = number,
         )
         Choice(
-            "Month", draft.month?.let(::monthName).orEmpty(), (1..12).map { it to monthName(it) }, Modifier.weight(1f),
+            stringResource(R.string.month), draft.month?.let { monthName(res, it) }.orEmpty(), (1..12).map { it to monthName(res, it) }, Modifier.weight(1f),
         ) { onChange(draft.copy(month = it)) }
         if (draft.occasion == Occasion.BIRTHDAY) OutlinedTextField(
             draft.year, { onChange(draft.copy(year = it.filter(Char::isDigit).take(4))) }, Modifier.width(112.dp),
-            label = { Text("Year") }, placeholder = { Text("Optional") }, singleLine = true, keyboardOptions = number,
+            label = { Text(stringResource(R.string.year)) }, placeholder = { Text(stringResource(R.string.optional)) }, singleLine = true, keyboardOptions = number,
         )
     }
     if (draft.occasion == Occasion.BIRTHDAY) Text(
-        "The year is optional. Add it to see their age.",
+        stringResource(R.string.year_help),
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    if (showProblem) draft.problem()?.let { ErrorText(it) }
+    if (showProblem) draft.problem()?.let { ErrorText(stringResource(it)) }
 }
 
-private fun monthName(month: Int) = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+private fun monthName(res: Resources, month: Int) = Month.of(month).getDisplayName(TextStyle.FULL, language(res))

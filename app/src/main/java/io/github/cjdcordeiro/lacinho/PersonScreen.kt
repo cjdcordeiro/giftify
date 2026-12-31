@@ -31,7 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
@@ -54,9 +57,10 @@ fun PersonScreen(id: String?, open: (Route) -> Unit, back: () -> Unit) {
     val today = LocalDate.now()
     val gifts = data.giftsFor(id)
     val context = LocalContext.current
+    val res = LocalResources.current
 
     Scaffold(
-        topBar = { PageBar(back) { if (id != null) IconAction(R.drawable.ic_edit, "Edit person") { open(Route.PersonForm(id)) } } },
+        topBar = { PageBar(back) { if (id != null) IconAction(R.drawable.ic_edit, stringResource(R.string.edit_person)) { open(Route.PersonForm(id)) } } },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 { open(Route.GiftForm(personId = id)) },
@@ -64,7 +68,7 @@ fun PersonScreen(id: String?, open: (Route) -> Unit, back: () -> Unit) {
                 contentColor = MaterialTheme.colorScheme.background,
             ) {
                 Icon(painterResource(R.drawable.ic_add), null)
-                Text("Add gift", Modifier.padding(start = 8.dp))
+                Text(stringResource(R.string.add_gift), Modifier.padding(start = 8.dp))
             }
         },
     ) { insets ->
@@ -76,30 +80,30 @@ fun PersonScreen(id: String?, open: (Route) -> Unit, back: () -> Unit) {
                 Row(Modifier.padding(horizontal = 20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                     if (person != null) Avatar(person.name, person.photo, 88.dp)
                     Column {
-                        Text(person?.name ?: "Not for anyone yet", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+                        Text(person?.name ?: stringResource(R.string.not_for_anyone), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
                         person?.celebrations?.firstNotNullOfOrNull { it.age(today) }?.let {
-                            Text(if (it == 1) "1 year old" else "$it years old", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(pluralStringResource(R.plurals.years_old, it, it), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             }
             if (person != null) {
                 val dates = person.celebrations.map { it to it.next(today) }.sortedBy { it.second ?: LocalDate.MAX }
-                item { SectionTitle("Celebrations") }
+                item { SectionTitle(stringResource(R.string.celebrations)) }
                 items(dates) { (celebration, date) ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp).semantics(mergeDescendants = true) {}) {
-                        Text(date?.format("d MMM").orEmpty(), Modifier.width(72.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                        Text(celebration.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        Text(date?.let { countdown(today, it) }.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(date?.format(res, "d MMM").orEmpty(), Modifier.width(72.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(celebration.label(res), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        Text(date?.let { countdown(res, today, it) }.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
             item {
-                SectionTitle("Gift ideas")
+                SectionTitle(stringResource(R.string.gift_ideas_title))
                 Text(
-                    if (gifts.isEmpty()) "Nothing saved yet. Add an idea here, or share a product page from your browser to Lacinho."
-                    else if (id == null) "Tap a gift to find it in shops."
-                    else "Tap a gift to find it in shops. Swipe it when it's bought.",
+                    if (gifts.isEmpty()) stringResource(R.string.gifts_empty)
+                    else if (id == null) stringResource(R.string.gifts_help_loose)
+                    else stringResource(R.string.gifts_help),
                     Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -107,7 +111,7 @@ fun PersonScreen(id: String?, open: (Route) -> Unit, back: () -> Unit) {
             // Ideas first, then what's bought for this person. Swiping moves a gift between the two.
             val (bought, ideas) = gifts.partition { id in it.boughtOn }
             for (group in listOf(ideas, bought)) {
-                if (group.isNotEmpty() && group === bought) item { SectionTitle("Bought") }
+                if (group.isNotEmpty() && group === bought) item { SectionTitle(stringResource(R.string.bought_title)) }
                 items(group, key = { it.id }) { gift ->
                     val others = data.people.filter { it.id != id && it.id in gift.personIds }.joinToString { it.name }
                     val row = @Composable { modifier: Modifier ->
@@ -145,13 +149,13 @@ private fun Swipeable(isBought: Boolean, modifier: Modifier, row: @Composable (M
                 if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) Arrangement.End else Arrangement.Start, Alignment.CenterVertically,
             ) {
                 Icon(painterResource(if (isBought) R.drawable.ic_close else R.drawable.ic_check), null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                Text(if (isBought) "Not bought" else "Bought", Modifier.padding(start = 8.dp), MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.titleMedium)
+                Text(if (isBought) stringResource(R.string.not_bought) else stringResource(R.string.bought), Modifier.padding(start = 8.dp), MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.titleMedium)
             }
         },
         modifier,
         onDismiss = { onSwipe() },
     ) {
-        val action = CustomAccessibilityAction(if (isBought) "Mark as not bought" else "Mark as bought") { onSwipe(); true }
+        val action = CustomAccessibilityAction(if (isBought) stringResource(R.string.mark_not_bought) else stringResource(R.string.mark_bought)) { onSwipe(); true }
         row(Modifier.background(MaterialTheme.colorScheme.background).semantics { customActions = listOf(action) })
     }
 }
@@ -161,7 +165,7 @@ private fun GiftRow(
     gift: Gift, others: String, boughtOn: LocalDate?,
     onSearch: () -> Unit, onOpenLink: () -> Unit, modifier: Modifier, onEdit: () -> Unit,
 ) = Row(
-    modifier.fillMaxWidth().clickable(onClickLabel = "Search shops", onClick = onSearch).padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+    modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.search_shops), onClick = onSearch).padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     GiftPicture(gift.image)
@@ -169,11 +173,11 @@ private fun GiftRow(
         Text(gift.name, style = MaterialTheme.typography.titleMedium)
         gift.price?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.secondary) }
         gift.url?.let { Text(it.toUri().host.orEmpty().removePrefix("www."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        if (boughtOn != null) Text("Bought ${boughtOn.format("d MMM yyyy")}", style = MaterialTheme.typography.bodyMedium)
-        if (others.isNotEmpty()) Text("Also for $others", maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+        if (boughtOn != null) Text(stringResource(R.string.bought_on, boughtOn.format(LocalResources.current, "d MMM yyyy")), style = MaterialTheme.typography.bodyMedium)
+        if (others.isNotEmpty()) Text(stringResource(R.string.also_for, others), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
     }
-    if (gift.url != null) IconAction(R.drawable.ic_open, "Open saved page for ${gift.name}", onOpenLink)
-    IconAction(R.drawable.ic_edit, "Edit ${gift.name}", onEdit)
+    if (gift.url != null) IconAction(R.drawable.ic_open, stringResource(R.string.open_page_for, gift.name), onOpenLink)
+    IconAction(R.drawable.ic_edit, stringResource(R.string.edit_item, gift.name), onEdit)
 }
 
 @Composable

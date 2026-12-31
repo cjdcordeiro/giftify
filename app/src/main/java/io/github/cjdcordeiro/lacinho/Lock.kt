@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.withResumed
 
@@ -58,8 +59,8 @@ fun rememberOwnerCheck(text: String, onYes: () -> Unit): () -> Unit {
 
 @Composable
 fun LockScreen() {
-    val unlock = rememberOwnerCheck("Open your gift list", Lock::open)
+    val unlock = rememberOwnerCheck(stringResource(R.string.lock_prompt), Lock::open)
     val activity = LocalActivity.current as LifecycleOwner
     LaunchedEffect(Unit) { activity.lifecycle.withResumed { unlock() } }
-    Cover("Your list is locked", "Use your phone's screen lock to open it.", "Unlock", unlock)
+    Cover(stringResource(R.string.locked_title), stringResource(R.string.locked_text), stringResource(R.string.unlock), unlock)
 }

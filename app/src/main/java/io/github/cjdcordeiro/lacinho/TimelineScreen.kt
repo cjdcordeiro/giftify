@@ -52,7 +52,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,9 +88,9 @@ fun TimelineScreen(open: (Route) -> Unit) {
         if (empty) {
             Box {
                 Cover(
-                    "Who do you give gifts to?",
-                    "Add a person and the days you celebrate together. Then save gift ideas as they come to you.",
-                    "Add a person",
+                    stringResource(R.string.welcome_title),
+                    stringResource(R.string.welcome_text),
+                    stringResource(R.string.add_a_person),
                 ) { open(Route.PersonForm()) }
                 Box(Modifier.fillMaxWidth().safeTop()) { SettingsAction { open(Route.Settings) } }
             }
@@ -101,18 +103,18 @@ fun TimelineScreen(open: (Route) -> Unit) {
             itemsIndexed(days) { i, (n, people) ->
                 Day(today, people, n, showDate = days.getOrNull(i - 1)?.first != n, last = i == days.lastIndex, open)
             }
-            if (undated.isNotEmpty()) item { Extra("No dates yet") }
+            if (undated.isNotEmpty()) item { Extra(stringResource(R.string.no_dates)) }
             items(undated.size) { i ->
-                Entry(undated[i].name, "Add a celebration", null, undated[i].photo, big = false) { open(Route.Person(undated[i].id)) }
+                Entry(undated[i].name, stringResource(R.string.add_celebration), null, undated[i].photo, big = false) { open(Route.Person(undated[i].id)) }
             }
             if (loose.isNotEmpty()) item {
-                Extra("Not for anyone yet")
+                Extra(stringResource(R.string.not_for_anyone))
                 Row(
                     Modifier.fillMaxWidth().clickable { open(Route.Person(null)) }.padding(horizontal = 20.dp, vertical = 12.dp),
                     Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
                 ) {
                     Icon(painterResource(R.drawable.ic_gift), null, tint = MaterialTheme.colorScheme.secondary)
-                    Text(ideasSaved(loose.size), style = MaterialTheme.typography.titleMedium)
+                    Text(ideasSaved(LocalResources.current, loose.size), style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
@@ -131,6 +133,7 @@ private fun Extra(title: String) = Text(
 private fun Day(
     today: LocalDate, people: List<Upcoming>, n: Int, showDate: Boolean, last: Boolean, open: (Route) -> Unit,
 ) = Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+    val res = LocalResources.current
     val next = n == 0 // the soonest date is set larger
     val first = next && showDate
     Column(
@@ -139,10 +142,10 @@ private fun Day(
     ) {
         val date = people[0].date
         if (showDate) Text(
-            date.format("d"),
+            date.format(res, "d"),
             style = if (first) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall,
         )
-        if (showDate) Text(date.format("MMM"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (showDate) Text(date.format(res, "MMM"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Canvas(Modifier.width(RIBBON_WIDTH).fillMaxHeight()) {
         val left = (size.width - BAND.toPx()) / 2
@@ -150,9 +153,9 @@ private fun Day(
     }
     Column(Modifier.weight(1f).padding(top = if (first) 12.dp else 4.dp, bottom = if (last) 24.dp else 12.dp)) {
         people.forEach { u ->
-            val occasion = u.celebration.label + (u.turning?.let { ", turns $it" } ?: "")
-            val ideas = Store.data.giftSummary(u.person, today)
-            Entry(u.person.name, occasion, "${countdown(today, u.date).replaceFirstChar(Char::uppercase)}, ${ideas.lowercase()}", u.person.photo, next) {
+            val occasion = u.celebration.label(res).let { label -> u.turning?.let { res.getQuantityString(R.plurals.turning, it, label, it) } ?: label }
+            val ideas = Store.data.giftSummary(res, u.person, today)
+            Entry(u.person.name, occasion, "${countdown(res, today, u.date).replaceFirstChar(Char::uppercase)}, ${ideas.lowercase()}", u.person.photo, next) {
                 open(Route.Person(u.person.id))
             }
         }
@@ -189,7 +192,7 @@ private fun DrawScope.ribbon(left: Float, band: Float, n: Int, fold: Float?, not
 /** In the logo, which is drawn 200 high, the ribbon's tail is 20 wide and centred 60 from the left. */
 @Composable
 private fun Logo(height: Dp, modifier: Modifier = Modifier) = Image(
-    painterResource(R.drawable.logo), "Lacinho", modifier.height(height).semantics { heading() },
+    painterResource(R.drawable.logo), stringResource(R.string.app_name), modifier.height(height).semantics { heading() },
     alignment = Alignment.CenterStart, contentScale = ContentScale.FillHeight,
 )
 
@@ -203,7 +206,7 @@ private fun Header(onSettings: () -> Unit) = Box(Modifier.fillMaxWidth().backgro
 
 @Composable
 private fun BoxScope.SettingsAction(onClick: () -> Unit) = Box(Modifier.align(Alignment.TopEnd).padding(end = 4.dp)) {
-    CompositionLocalProvider(LocalContentColor provides Color.White) { IconAction(R.drawable.ic_settings, "Settings", onClick) }
+    CompositionLocalProvider(LocalContentColor provides Color.White) { IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onClick) }
 }
 
 @Composable
@@ -240,11 +243,11 @@ private fun AddButton(open: (Route) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
         FloatingActionButton({ menu = true }, containerColor = MaterialTheme.colorScheme.onBackground, contentColor = MaterialTheme.colorScheme.background) {
-            Icon(painterResource(R.drawable.ic_add), "Add")
+            Icon(painterResource(R.drawable.ic_add), stringResource(R.string.add))
         }
         DropdownMenu(menu, { menu = false }) {
-            DropdownMenuItem({ Text("Person", style = MaterialTheme.typography.titleMedium) }, { menu = false; open(Route.PersonForm()) })
-            DropdownMenuItem({ Text("Gift", style = MaterialTheme.typography.titleMedium) }, { menu = false; open(Route.GiftForm()) })
+            DropdownMenuItem({ Text(stringResource(R.string.person), style = MaterialTheme.typography.titleMedium) }, { menu = false; open(Route.PersonForm()) })
+            DropdownMenuItem({ Text(stringResource(R.string.gift), style = MaterialTheme.typography.titleMedium) }, { menu = false; open(Route.GiftForm()) })
         }
     }
 }

@@ -1,12 +1,177 @@
 <resources>
-    <string name="app_name">Lacinho</string>
+    <string name="app_name" translatable="false">Lacinho</string>
+
+    <!-- Everywhere -->
+    <!-- For writing dates in the same language as this file. -->
+    <string name="language_tag">en</string>
     <string name="share_label">Save as a gift idea</string>
+    <string name="back">Back</string>
+    <string name="cannot_undo">This can\'t be undone.</string>
+    <string name="delete">Delete</string>
+    <string name="keep">Keep</string>
+    <string name="no_browser">Install a web browser to open this</string>
+
+    <!-- Celebrations and gifts -->
+    <string name="today">today</string>
+    <string name="tomorrow">tomorrow</string>
+    <string name="no_ideas">No gift ideas yet</string>
+    <string name="occasion_birthday">Birthday</string>
+    <string name="occasion_christmas">Christmas</string>
+    <string name="occasion_valentines">Valentine\'s Day</string>
+    <string name="occasion_mothers_day">Mother\'s Day</string>
+    <string name="occasion_fathers_day">Father\'s Day</string>
+    <string name="occasion_anniversary">Wedding anniversary</string>
+    <string name="occasion_easter">Easter</string>
+    <string name="occasion_hanukkah">Hanukkah</string>
+    <string name="occasion_eid_al_fitr">Eid al-Fitr</string>
+    <string name="occasion_eid_al_adha">Eid al-Adha</string>
+    <string name="occasion_diwali">Diwali</string>
+    <string name="occasion_lunar_new_year">Lunar New Year</string>
+    <string name="occasion_other">Other</string>
+    <plurals name="in_days">
+        <item quantity="one">in %d day</item>
+        <item quantity="other">in %d days</item>
+    </plurals>
+    <plurals name="turning">
+        <item quantity="one">%1$s, turns %2$d</item>
+        <item quantity="other">%1$s, turns %2$d</item>
+    </plurals>
+    <plurals name="years_old">
+        <item quantity="one">%d year old</item>
+        <item quantity="other">%d years old</item>
+    </plurals>
+    <plurals name="gift_ideas">
+        <item quantity="one">%d gift idea</item>
+        <item quantity="other">%d gift ideas</item>
+    </plurals>
+    <plurals name="gifts_bought">
+        <item quantity="one">%d gift bought</item>
+        <item quantity="other">%d gifts bought</item>
+    </plurals>
+
+    <!-- Reminders -->
+    <string name="reminder_channel">Upcoming celebrations</string>
+    <string name="reminder_title">%1$s: %2$s %3$s</string>
+    <string name="reminder_nothing">Nothing bought yet, and no gift ideas saved</string>
+    <string name="reminder_ideas">Nothing bought yet. Your ideas:</string>
     <string name="reminders">Reminders</string>
     <string name="first_reminder">First reminder</string>
+    <string name="reminders_again_3_days">You\'re reminded again 3 days before and on the day.</string>
+    <string name="reminders_again_on_the_day">You\'re reminded again on the day.</string>
     <plurals name="days_before">
         <item quantity="one">%d day before</item>
         <item quantity="other">%d days before</item>
     </plurals>
-    <string name="reminders_again_3_days">You\'re reminded again 3 days before and on the day.</string>
-    <string name="reminders_again_on_the_day">You\'re reminded again on the day.</string>
+    <plurals name="reminder_more">
+        <item quantity="one">and %d more</item>
+        <item quantity="other">and %d more</item>
+    </plurals>
+
+    <!-- Timeline -->
+    <string name="welcome_title">Who do you give gifts to?</string>
+    <string name="welcome_text">Add a person and the days you celebrate together. Then save gift ideas as they come to you.</string>
+    <string name="no_dates">No dates yet</string>
+    <string name="add_celebration">Add a celebration</string>
+    <string name="add">Add</string>
+    <string name="person">Person</string>
+    <string name="gift">Gift</string>
+
+    <!-- Person -->
+    <string name="add_gift">Add gift</string>
+    <string name="not_for_anyone">Not for anyone yet</string>
+    <string name="celebrations">Celebrations</string>
+    <string name="gift_ideas_title">Gift ideas</string>
+    <string name="gifts_empty">Nothing saved yet. Add an idea here, or share a product page from your browser to Lacinho.</string>
+    <string name="gifts_help_loose">Tap a gift to find it in shops.</string>
+    <string name="gifts_help">Tap a gift to find it in shops. Swipe it when it\'s bought.</string>
+    <string name="bought_title">Bought</string>
+    <string name="bought">Bought</string>
+    <string name="not_bought">Not bought</string>
+    <string name="mark_bought">Mark as bought</string>
+    <string name="mark_not_bought">Mark as not bought</string>
+    <string name="bought_on">Bought %s</string>
+    <string name="also_for">Also for %s</string>
+    <string name="search_shops">Search shops</string>
+    <string name="open_page_for">Open saved page for %s</string>
+    <string name="edit_item">Edit %s</string>
+
+    <!-- Gift form -->
+    <string name="add_a_gift">Add a gift</string>
+    <string name="edit_gift">Edit gift</string>
+    <string name="save_gift">Save gift</string>
+    <string name="gift_link">Link (optional)</string>
+    <string name="link_reading">Reading the page</string>
+    <string name="link_check_name">This page didn\'t share its details. Check the name.</string>
+    <string name="link_type_name">This page didn\'t share its details. Type the name yourself.</string>
+    <string name="link_invalid">Enter a web address, or leave it empty</string>
+    <string name="link_help">The name, picture and price are filled in from the page.</string>
+    <string name="remove_picture">Remove picture</string>
+    <string name="gift_name">Gift name</string>
+    <string name="enter_name">Enter a name</string>
+    <string name="who_for">Who is it for?</string>
+    <string name="who_for_nobody">You can save this now and choose someone after you\'ve added them.</string>
+    <string name="who_for_help">Choose one person or more, or nobody yet.</string>
+    <string name="gift_price">Price (optional)</string>
+    <string name="delete_gift">Delete gift</string>
+    <string name="delete_gift_for_all">Delete %s for everyone?</string>
+    <string name="delete_gift_question">Delete %s?</string>
+
+    <!-- Person form -->
+    <string name="add_a_person">Add a person</string>
+    <string name="edit_person">Edit person</string>
+    <string name="save_person">Save person</string>
+    <string name="add_photo">Add photo (optional)</string>
+    <string name="change_photo">Change photo</string>
+    <string name="remove_photo">Remove photo</string>
+    <string name="photo_failed">That photo couldn\'t be read. Try another one.</string>
+    <string name="person_name">Name</string>
+    <string name="when_gifts">When do you give them gifts?</string>
+    <string name="choose_celebration">Choose at least one celebration</string>
+    <string name="delete_person">Delete person</string>
+    <string name="delete_person_question">Delete %s and their gift ideas?</string>
+    <string name="backup_title">Keep your list safe</string>
+    <string name="open_backup">Open backup settings</string>
+    <string name="not_now">Not now</string>
+    <string name="other_celebration">Other celebration</string>
+    <string name="celebration_name">Celebration name</string>
+    <string name="day">Day</string>
+    <string name="month">Month</string>
+    <string name="year">Year</string>
+    <string name="optional">Optional</string>
+    <string name="year_help">The year is optional. Add it to see their age.</string>
+    <string name="problem_name">Name this celebration</string>
+    <string name="problem_date">Enter a valid day and month</string>
+    <string name="problem_year">Enter a birth year from 1900, or leave it empty</string>
+    <string name="remove_item">Remove %s</string>
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="lock_app">Lock the app</string>
+    <string name="lock_on_prompt">Turn on the app lock</string>
+    <string name="lock_needs_phone">Set a screen lock in your phone\'s settings first</string>
+    <string name="lock_text">Asks for your phone\'s screen lock each time you open Lacinho, and hides your list from recent apps and screenshots. Anyone who knows your phone\'s PIN can still open it.</string>
+    <string name="google_backup">Google backup</string>
+    <string name="google_backup_text">Your list is a bookmarks file, and Android puts that same file in your phone\'s Google backup, usually once a day. It comes back when you set up a new phone with that backup, or install the app again. Check that backup is turned on.</string>
+    <string name="bookmarks_file">Bookmarks file</string>
+    <string name="bookmarks_text">Keep your own copy of the same file. Any browser can import it: a folder for each person, a bookmark for each gift. Loading a file adds to your list and removes nothing.</string>
+    <string name="save_copy">Save a copy</string>
+    <string name="load_copy">Load a copy</string>
+    <string name="copy_saved">Copy saved</string>
+    <string name="copy_failed">The copy couldn\'t be saved. Try another folder.</string>
+    <string name="copy_loaded">Loaded %1$s and %2$s</string>
+    <string name="copy_too_big">That\'s more than Lacinho can hold. Nothing was loaded.</string>
+    <string name="copy_empty">No bookmarks found in that file</string>
+    <string name="tip_title">Leave a tip</string>
+    <string name="tip_text">Lacinho is free, and everything in it works whether you tip or not. If you\'d like to thank the person who makes it, you can leave a tip on a web page.</string>
+    <string name="tip_open">Open the tip page</string>
+    <plurals name="people">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+
+    <!-- App lock -->
+    <string name="lock_prompt">Open your gift list</string>
+    <string name="locked_title">Your list is locked</string>
+    <string name="locked_text">Use your phone\'s screen lock to open it.</string>
+    <string name="unlock">Unlock</string>
 </resources>

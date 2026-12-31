@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -42,16 +43,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-const val GOOGLE_BACKUP =
-    "Your list is a bookmarks file, and Android puts that same file in your phone's Google backup, usually once a day. " +
-        "It comes back when you set up a new phone with that backup, or install the app again. Check that backup is turned on."
-
 /** Where tips are left, or empty for no tip section. Set in gradle.properties. */
 var tipPage = BuildConfig.TIP_PAGE
 
 @Composable
 fun SettingsScreen(back: () -> Unit) {
     val context = LocalContext.current
+    val res = LocalResources.current
     val scope = rememberCoroutineScope()
     val messages = remember { SnackbarHostState() }
     fun say(text: String) = scope.launch { messages.showSnackbar(text) }
@@ -59,7 +57,7 @@ fun SettingsScreen(back: () -> Unit) {
     val saveCopy = rememberLauncherForActivityResult(CreateDocument("text/html")) { uri ->
         if (uri != null) say(
             runCatching { context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Store.data.toBookmarks().encodeToByteArray()) } }
-                .fold({ "Copy saved" }, { "The copy couldn't be saved. Try another folder." }),
+                .fold({ res.getString(R.string.copy_saved) }, { res.getString(R.string.copy_failed) }),
         )
     }
     val loadCopy = rememberLauncherForActivityResult(OpenDocument()) { uri ->
@@ -72,33 +70,32 @@ fun SettingsScreen(back: () -> Unit) {
             }
             say(
                 result.fold(
-                    { "Loaded ${if (it.people.size == 1) "1 person" else "${it.people.size} people"} and ${ideasSaved(it.gifts.size).lowercase()}" },
-                    { if (it is TooBig) "That's more than Lacinho can hold. Nothing was loaded." else "No bookmarks found in that file" },
+                    { res.getString(R.string.copy_loaded, res.getQuantityString(R.plurals.people, it.people.size, it.people.size), ideasSaved(res, it.gifts.size).lowercase()) },
+                    { if (it is TooBig) res.getString(R.string.copy_too_big) else res.getString(R.string.copy_empty) },
                 ),
             )
         }
     }
 
-    val turnOnLock = rememberOwnerCheck("Turn on the app lock") { Lock.enable(true) }
+    val turnOnLock = rememberOwnerCheck(stringResource(R.string.lock_on_prompt)) { Lock.enable(true) }
 
     Scaffold(topBar = { PageBar(back) }, snackbarHost = { SnackbarHost(messages) }) { insets ->
         Column(
             Modifier.padding(insets).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
             Arrangement.spacedBy(12.dp),
         ) {
-            Text("Settings", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+            Text(stringResource(R.string.settings), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
             Row(
                 Modifier.fillMaxWidth().padding(top = 12.dp).toggleable(Lock.enabled, role = Role.Switch) { on ->
-                    if (!on) Lock.enable(false) else if (Lock.phoneHasLock) turnOnLock() else say("Set a screen lock in your phone's settings first")
+                    if (!on) Lock.enable(false) else if (Lock.phoneHasLock) turnOnLock() else say(res.getString(R.string.lock_needs_phone))
                 },
                 Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
             ) {
-                Text("Lock the app", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.lock_app), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 Switch(Lock.enabled, null)
             }
             Text(
-                "Asks for your phone's screen lock each time you open Lacinho, and hides your list from recent apps and screenshots. " +
-                    "Anyone who knows your phone's PIN can still open it.",
+                stringResource(R.string.lock_text),
                 style = MaterialTheme.typography.bodyLarge,
             )
 
@@ -113,28 +110,26 @@ fun SettingsScreen(back: () -> Unit) {
                 style = MaterialTheme.typography.bodyLarge,
             )
 
-            Text("Google backup", Modifier.padding(top = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            Text(GOOGLE_BACKUP, style = MaterialTheme.typography.bodyLarge)
-            Button({ openBackupSettings(context) }, Modifier.fillMaxWidth()) { Text("Open backup settings", Modifier.padding(vertical = 6.dp)) }
+            Text(stringResource(R.string.google_backup), Modifier.padding(top = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.google_backup_text), style = MaterialTheme.typography.bodyLarge)
+            Button({ openBackupSettings(context) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.open_backup), Modifier.padding(vertical = 6.dp)) }
 
-            Text("Bookmarks file", Modifier.padding(top = 20.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.bookmarks_file), Modifier.padding(top = 20.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             Text(
-                "Keep your own copy of the same file. Any browser can import it: a folder for each person, a bookmark for each gift. " +
-                    "Loading a file adds to your list and removes nothing.",
+                stringResource(R.string.bookmarks_text),
                 style = MaterialTheme.typography.bodyLarge,
             )
             val buttonColors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
-            OutlinedButton({ saveCopy.launch("lacinho.html") }, Modifier.fillMaxWidth(), colors = buttonColors) { Text("Save a copy", Modifier.padding(vertical = 6.dp)) }
-            OutlinedButton({ loadCopy.launch(arrayOf("text/html", "application/octet-stream")) }, Modifier.fillMaxWidth(), colors = buttonColors) { Text("Load a copy", Modifier.padding(vertical = 6.dp)) }
+            OutlinedButton({ saveCopy.launch("lacinho.html") }, Modifier.fillMaxWidth(), colors = buttonColors) { Text(stringResource(R.string.save_copy), Modifier.padding(vertical = 6.dp)) }
+            OutlinedButton({ loadCopy.launch(arrayOf("text/html", "application/octet-stream")) }, Modifier.fillMaxWidth(), colors = buttonColors) { Text(stringResource(R.string.load_copy), Modifier.padding(vertical = 6.dp)) }
 
             if (tipPage.isNotEmpty()) {
-                Text("Leave a tip", Modifier.padding(top = 20.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.tip_title), Modifier.padding(top = 20.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "Lacinho is free, and everything in it works whether you tip or not. If you'd like to thank the person who makes it, " +
-                        "you can leave a tip on a web page.",
+                    stringResource(R.string.tip_text),
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                OutlinedButton({ openWeb(context, tipPage) }, Modifier.fillMaxWidth(), colors = buttonColors) { Text("Open the tip page", Modifier.padding(vertical = 6.dp)) }
+                OutlinedButton({ openWeb(context, tipPage) }, Modifier.fillMaxWidth(), colors = buttonColors) { Text(stringResource(R.string.tip_open), Modifier.padding(vertical = 6.dp)) }
             }
         }
     }
