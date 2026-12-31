@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
 
     /** When a photo or file picker was opened. Coming back from one soon doesn't need unlocking. */
     private var pickingSince: Long? = null
+    private var away = false
 
     @Deprecated("Everything that returns an answer still passes through here")
     @Suppress("DEPRECATION")
@@ -56,7 +57,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        away = true
         if (pickingSince == null && !isChangingConfigurations) Lock.close()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        away = false
     }
 
     override fun onStart() {
@@ -67,6 +74,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (away) Lock.close() // opened again from outside, so not back from a picker
         requested = routeFor(intent)
     }
 

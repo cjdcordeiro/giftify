@@ -80,13 +80,25 @@ fun reminderText(res: Resources, data: Data, person: Person, today: LocalDate): 
         ideas.take(IDEAS_SHOWN) + if (more > 0) listOf(res.getQuantityString(R.plurals.reminder_more, more, more)) else emptyList()
 }
 
-private fun notify(context: Context, u: Upcoming, today: LocalDate) {
+private fun reminderId(u: Upcoming) = (u.person.id + u.celebration).hashCode()
+
+/** Writes the reminders already on the screen again, without a sound, for when the app lock changes what they may say. */
+fun refreshReminders(context: Context, today: LocalDate = LocalDate.now()) {
+    val manager = context.getSystemService(NotificationManager::class.java)
+    val current = Store.data.upcoming(today).filter { it.date <= today.plusDays(30) }.associateBy(::reminderId) // 30 is the earliest reminder
+    for (shown in manager.activeNotifications) {
+        val u = current[shown.id]
+        if (u == null) manager.cancel(shown.id) else notify(context, u, today, quiet = true)
+    }
+}
+
+private fun notify(context: Context, u: Upcoming, today: LocalDate, quiet: Boolean = false) {
     val res = context.resources
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(
         NotificationChannel("celebrations", res.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_DEFAULT),
     )
-    val id = (u.person.id + u.celebration).hashCode()
+    val id = reminderId(u)
     val open = Intent(context, MainActivity::class.java).putExtra(EXTRA_PERSON, u.person.id)
     // With the app locked, a reminder says nothing about gifts: anyone can read it without unlocking.
     val (text, ideas) = if (Lock.enabled) null to emptyList() else reminderText(res, Store.data, u.person, today)
@@ -103,6 +115,7 @@ private fun notify(context: Context, u: Upcoming, today: LocalDate) {
             .setStyle(list)
             .setContentIntent(PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setAutoCancel(true)
+            .setOnlyAlertOnce(quiet)
             .build(),
     )
 }

@@ -2,6 +2,7 @@ package io.github.cjdcordeiro.lacinho
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
@@ -24,10 +25,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,8 +58,14 @@ fun SettingsScreen(back: () -> Unit) {
     val messages = remember { SnackbarHostState() }
     fun say(text: String) = scope.launch { messages.showSnackbar(text) }
 
-    val saveCopy = rememberLauncherForActivityResult(CreateDocument("text/html")) { uri ->
-        if (uri != null) say(
+    // The app may have locked while the place was chosen. Then the copy waits until it's unlocked.
+    var copyTo by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val saveCopy = rememberLauncherForActivityResult(CreateDocument("text/html")) { copyTo = it }
+    LaunchedEffect(copyTo, Lock.closed) {
+        val uri = copyTo
+        if (uri == null || Lock.closed) return@LaunchedEffect
+        copyTo = null
+        say(
             runCatching { context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Store.data.toBookmarks().encodeToByteArray()) } }
                 .fold({ res.getString(R.string.copy_saved) }, { res.getString(R.string.copy_failed) }),
         )
@@ -77,7 +87,10 @@ fun SettingsScreen(back: () -> Unit) {
         }
     }
 
-    val turnOnLock = rememberOwnerCheck(stringResource(R.string.lock_on_prompt)) { Lock.enable(true) }
+    val turnOnLock = rememberOwnerCheck(stringResource(R.string.lock_on_prompt)) {
+        Lock.enable(true)
+        refreshReminders(context)
+    }
 
     Scaffold(topBar = { PageBar(back) }, snackbarHost = { SnackbarHost(messages) }) { insets ->
         Column(
@@ -137,7 +150,8 @@ fun SettingsScreen(back: () -> Unit) {
 
 /** Android has no public shortcut to its backup page, so try the one in Google Play services, then plain settings. */
 fun openBackupSettings(context: Context) {
-    for (action in listOf("com.google.android.gms.backup.ACTION_BACKUP_SETTINGS", Settings.ACTION_SETTINGS)) {
-        if (runCatching { context.startActivity(Intent(action)) }.isSuccess) return
+    val google = Intent("com.google.android.gms.backup.ACTION_BACKUP_SETTINGS").setPackage("com.google.android.gms") // no other app may answer
+    for (page in listOf(google, Intent(Settings.ACTION_SETTINGS))) {
+        if (runCatching { context.startActivity(page) }.isSuccess) return
     }
 }

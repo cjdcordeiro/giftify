@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.net.Uri
 import android.os.LocaleList
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Event
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.width
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -53,6 +55,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
@@ -474,12 +477,73 @@ class AppTest {
         }
     }
 
+    @Test fun leavingAPickerAndOpeningTheAppAgainLocks() {
+        Store.update { Data(listOf(ana)) }
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
+        Lock.enable(true)
+        launch().use {
+            ui.onNodeWithText("Birthday, turns", substring = true).performClick()
+            ui.onNodeWithContentDescription("Edit person").performClick()
+            tap("Add photo (optional)")
+            it.moveToState(Lifecycle.State.CREATED)
+            it.onActivity { a -> InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(a, Intent(Intent.ACTION_MAIN)) }
+            it.moveToState(Lifecycle.State.RESUMED)
+            ui.onNodeWithText("Your list is locked").assertIsDisplayed()
+        }
+    }
+
+    @Test fun aCopyWaitsWhileTheAppIsLocked() {
+        Store.update { Data(listOf(ana)) }
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
+        Lock.enable(true)
+        val uri = Uri.parse("content://files/copy.html")
+        val written = ByteArrayOutputStream()
+        shadowOf(app.contentResolver).registerOutputStream(uri, written)
+        launch().use {
+            ui.onNodeWithContentDescription("Settings").performClick()
+            ui.onNodeWithText("Save a copy").performScrollTo().performClick()
+            it.onActivity { a ->
+                val asked = shadowOf(a).nextStartedActivityForResult
+                assertEquals(Intent.ACTION_CREATE_DOCUMENT, asked.intent.action)
+                Lock.close() // it took more than a minute
+                shadowOf(a).receiveResult(asked.intent, Activity.RESULT_OK, Intent().setData(uri))
+            }
+            ui.onNodeWithText("Your list is locked").assertIsDisplayed()
+            assertEquals(0, written.size())
+            it.onActivity { Lock.open() }
+            ui.waitForIdle()
+            assertTrue("Ana" in written.toString())
+        }
+    }
+
+    @Test fun lockingTakesGiftsOutOfRemindersAlreadyShown() {
+        Store.update { Data(listOf(ana), listOf(lamp)) }
+        val manager = app.getSystemService(NotificationManager::class.java)
+        ReminderReceiver().onReceive(app, Intent())
+        assertTrue("Reading lamp" in shadowOf(manager).allNotifications.single().extras.getString("android.text")!!)
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
+        launch().use {
+            ui.onNodeWithContentDescription("Settings").performClick()
+            tap("Lock the app")
+            it.onActivity { a -> shadowOf(a).receiveResult(shadowOf(a).nextStartedActivityForResult.intent, Activity.RESULT_OK, null) }
+        }
+        val extras = shadowOf(manager).allNotifications.single().extras
+        assertEquals("Ana: Birthday in 3 days", extras.getString("android.title"))
+        assertNull(extras.getString("android.text"))
+        assertNull(extras.getCharSequenceArray("android.textLines"))
+        // One whose day has passed has nothing to say any more.
+        refreshReminders(app, soon.plusDays(1))
+        assertTrue(shadowOf(manager).allNotifications.isEmpty())
+    }
+
     @Test fun settingsScreen() {
         launch().use {
             ui.onNodeWithContentDescription("Settings").performClick()
             it.screenshot("settings")
             tap("Open backup settings")
-            assertEquals("com.google.android.gms.backup.ACTION_BACKUP_SETTINGS", shadowOf(app).nextStartedActivity.action)
+            val opened = shadowOf(app).nextStartedActivity
+            assertEquals("com.google.android.gms.backup.ACTION_BACKUP_SETTINGS", opened.action)
+            assertEquals("com.google.android.gms", opened.`package`)
         }
     }
 
