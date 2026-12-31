@@ -192,12 +192,20 @@ data class Data(val people: List<Person> = emptyList(), val gifts: List<Gift> = 
         gifts.filter { it.personIds != setOf(id) }.map { it.copy(personIds = it.personIds - id, boughtOn = it.boughtOn - id) },
     )
 
-    /** What's ready and what's left to choose from. A gift bought before their last celebration was given then, so it isn't counted. */
-    fun giftSummary(p: Person, today: LocalDate): String {
-        val (bought, ideas) = giftsFor(p.id).partition { p.id in it.boughtOn }
-        val dates = bought.map { it.boughtOn.getValue(p.id) }.filter { it > today.minusYears(1) }
+    /** Gifts that weren't bought for this person, even if they were for someone else. */
+    fun ideasFor(p: Person) = giftsFor(p.id).filter { p.id !in it.boughtOn }
+
+    /** How many gifts are bought and waiting. One bought before their last celebration was given then, so it isn't counted. */
+    fun giftsReady(p: Person, today: LocalDate): Int {
+        val dates = giftsFor(p.id).mapNotNull { it.boughtOn[p.id] }.filter { it > today.minusYears(1) }
         val given = dates.toSet().filter { day -> p.celebrations.any { c -> c.next(day)?.let { it < today } == true } }
-        val ready = dates.count { it !in given }
+        return dates.count { it !in given }
+    }
+
+    /** What's ready and what's left to choose from. */
+    fun giftSummary(p: Person, today: LocalDate): String {
+        val ideas = ideasFor(p)
+        val ready = giftsReady(p, today)
         val readyText = if (ready == 1) "1 gift bought" else "$ready gifts bought"
         return if (ready == 0) ideasSaved(ideas.size) else if (ideas.isEmpty()) readyText else "$readyText, ${ideasSaved(ideas.size).lowercase()}"
     }

@@ -69,14 +69,14 @@ class ModelTest {
     }
 
     @Test fun remindersFireOnceAndCatchUp() {
-        val data = Data(listOf(Person(name = "Ana", celebrations = listOf(Celebration(BIRTHDAY, MonthDay.of(1, 24))))))
+        val data = Data(listOf(Person(name = "Ana", celebrations = listOf(Celebration(BIRTHDAY, MonthDay.of(1, 20))))))
         fun due(last: String, now: String) = dueReminders(data, LocalDate.parse(last), LocalDate.parse(now)).size
-        assertEquals(1, due("2027-01-09", "2027-01-10")) // 14 days before
+        assertEquals(1, due("2027-01-09", "2027-01-10")) // 10 days before
         assertEquals(0, due("2027-01-10", "2027-01-10")) // already told
         assertEquals(0, due("2027-01-10", "2027-01-11"))
         assertEquals(1, due("2027-01-08", "2027-01-13")) // phone was off on the 10th
-        assertEquals(1, due("2027-01-20", "2027-01-21")) // 3 days before
-        assertEquals(1, due("2027-01-23", "2027-01-24")) // the day itself
+        assertEquals(1, due("2027-01-16", "2027-01-17")) // 3 days before
+        assertEquals(1, due("2027-01-19", "2027-01-20")) // the day itself
     }
 
     @Test fun mergeAddsWithoutDuplicating() {
@@ -123,6 +123,19 @@ class ModelTest {
         assertEquals("2 gifts bought", summary("2027-05-12", "2027-04-20", "2027-05-12"))
         assertEquals("1 gift idea", summary("2027-05-13", "2027-04-20", null))
         assertEquals("No gift ideas yet", summary("2028-05-01", "2027-04-20"))
+    }
+
+    @Test fun remindersListIdeasUntilSomethingIsBoughtForThatPerson() {
+        val ana = Person("a", "Ana", listOf(Celebration(BIRTHDAY, MonthDay.of(1, 20))))
+        fun gift(name: String, vararg bought: Pair<String, String>) =
+            Gift(personIds = setOf("a", "b"), name = name, boughtOn = bought.associate { it.first to LocalDate.parse(it.second) })
+        fun text(vararg gifts: Gift) = reminderText(Data(listOf(ana), gifts.toList()), ana, today)
+        assertEquals("Nothing bought yet, and no gift ideas saved" to emptyList<String>(), text())
+        assertEquals("Nothing bought yet. Your ideas: Lamp, Book" to listOf("Lamp", "Book"), text(gift("Lamp"), gift("Book", "b" to "2027-01-05")))
+        assertEquals("1 gift bought, 1 gift idea" to emptyList<String>(), text(gift("Lamp"), gift("Book", "a" to "2027-01-05")))
+        // Given last year, so there's nothing for this one yet.
+        assertEquals("Nothing bought yet. Your ideas: Lamp" to listOf("Lamp"), text(gift("Lamp"), gift("Book", "a" to "2026-01-15")))
+        assertEquals(listOf("1", "2", "3", "4", "5", "and 2 more"), text(*(1..7).map { gift("$it") }.toTypedArray()).second)
     }
 
     @Test fun boughtFollowsThePersonInAMerge() {

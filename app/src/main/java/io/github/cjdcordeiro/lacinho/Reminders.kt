@@ -16,7 +16,9 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 
-private val DAYS_BEFORE = listOf(14L, 3L, 0L)
+// Ten days always hold a weekend and six working days, enough to choose a gift and have it delivered.
+private val DAYS_BEFORE = listOf(10L, 3L, 0L)
+private const val IDEAS_SHOWN = 5 // Android cuts a longer list
 private val REMIND_AT = LocalTime.of(9, 0)
 const val EXTRA_PERSON = "person"
 
@@ -53,6 +55,16 @@ class ReminderReceiver : BroadcastReceiver() {
 fun canNotify(context: Context) = Build.VERSION.SDK_INT < 33 ||
     context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
+/** What a reminder says under its title, and the ideas it lists when nothing is bought yet. */
+fun reminderText(data: Data, person: Person, today: LocalDate): Pair<String, List<String>> {
+    if (data.giftsReady(person, today) > 0) return data.giftSummary(person, today) to emptyList()
+    val ideas = data.ideasFor(person).map { it.name }
+    if (ideas.isEmpty()) return "Nothing bought yet, and no gift ideas saved" to emptyList()
+    val more = ideas.size - IDEAS_SHOWN
+    return "Nothing bought yet. Your ideas: ${ideas.take(IDEAS_SHOWN).joinToString()}" to
+        ideas.take(IDEAS_SHOWN) + if (more > 0) listOf("and $more more") else emptyList()
+}
+
 private fun notify(context: Context, u: Upcoming, today: LocalDate) {
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(
@@ -60,12 +72,19 @@ private fun notify(context: Context, u: Upcoming, today: LocalDate) {
     )
     val id = (u.person.id + u.celebration).hashCode()
     val open = Intent(context, MainActivity::class.java).putExtra(EXTRA_PERSON, u.person.id)
+    // With the app locked, a reminder says nothing about gifts: anyone can read it without unlocking.
+    val (text, ideas) = if (Lock.enabled) null to emptyList() else reminderText(Store.data, u.person, today)
+    val list = if (ideas.isEmpty()) null else Notification.InboxStyle().also { style ->
+        style.addLine("Nothing bought yet. Your ideas:")
+        ideas.forEach(style::addLine)
+    }
     manager.notify(
         id,
         Notification.Builder(context, "celebrations")
             .setSmallIcon(R.drawable.ic_loop)
             .setContentTitle("${u.person.name}: ${u.celebration.label} ${countdown(today, u.date)}")
-            .setContentText(if (Lock.enabled) null else Store.data.giftSummary(u.person, today))
+            .setContentText(text)
+            .setStyle(list)
             .setContentIntent(PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setAutoCancel(true)
             .build(),

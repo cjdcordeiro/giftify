@@ -316,7 +316,8 @@ class AppTest {
         ReminderReceiver().onReceive(app, Intent())
         val posted = notifications.allNotifications.single()
         assertEquals("Ana: Birthday in 3 days", posted.extras.getString("android.title"))
-        assertEquals("1 gift idea", posted.extras.getString("android.text"))
+        assertEquals("Nothing bought yet. Your ideas: Reading lamp", posted.extras.getString("android.text"))
+        assertEquals(listOf("Nothing bought yet. Your ideas:", "Reading lamp"), posted.extras.getCharSequenceArray("android.textLines")!!.map { "$it" })
 
         manager.cancelAll()
         ReminderReceiver().onReceive(app, Intent())
@@ -373,7 +374,9 @@ class AppTest {
         }
         val manager = app.getSystemService(NotificationManager::class.java)
         ReminderReceiver().onReceive(app, Intent())
-        assertNull(shadowOf(manager).allNotifications.single().extras.getString("android.text"))
+        val extras = shadowOf(manager).allNotifications.single().extras
+        assertNull(extras.getString("android.text"))
+        assertNull(extras.getCharSequenceArray("android.textLines"))
     }
 
     @Test fun pickingAPhotoDoesNotLock() {
