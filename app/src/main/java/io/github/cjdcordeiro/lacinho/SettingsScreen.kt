@@ -24,11 +24,16 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -94,6 +99,17 @@ fun SettingsScreen(back: () -> Unit) {
             Text(
                 "Asks for your phone's screen lock each time you open Lacinho, and hides your list from recent apps and screenshots. " +
                     "Anyone who knows your phone's PIN can still open it.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+
+            var daysAhead by remember { mutableIntStateOf(daysAhead(context)) }
+            Text(stringResource(R.string.reminders), Modifier.padding(top = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            Choice(
+                stringResource(R.string.first_reminder), pluralStringResource(R.plurals.days_before, daysAhead, daysAhead),
+                (1..30).map { it to pluralStringResource(R.plurals.days_before, it, it) }, Modifier.fillMaxWidth(),
+            ) { daysAhead = it; setDaysAhead(context, it) }
+            Text(
+                stringResource(if (daysAhead > 3) R.string.reminders_again_3_days else R.string.reminders_again_on_the_day),
                 style = MaterialTheme.typography.bodyLarge,
             )
 

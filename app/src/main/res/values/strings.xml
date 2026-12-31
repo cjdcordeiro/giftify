@@ -1,4 +1,12 @@
 <resources>
     <string name="app_name">Lacinho</string>
     <string name="share_label">Save as a gift idea</string>
+    <string name="reminders">Reminders</string>
+    <string name="first_reminder">First reminder</string>
+    <plurals name="days_before">
+        <item quantity="one">%d day before</item>
+        <item quantity="other">%d days before</item>
+    </plurals>
+    <string name="reminders_again_3_days">You\'re reminded again 3 days before and on the day.</string>
+    <string name="reminders_again_on_the_day">You\'re reminded again on the day.</string>
 </resources>

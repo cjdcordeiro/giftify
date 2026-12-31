@@ -17,15 +17,28 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 // Ten days always hold a weekend and six working days, enough to choose a gift and have it delivered.
-private val DAYS_BEFORE = listOf(10L, 3L, 0L)
+const val DEFAULT_DAYS_AHEAD = 10
+private val LATER_REMINDERS = listOf(3L, 0L)
 private const val IDEAS_SHOWN = 5 // Android cuts a longer list
 private val REMIND_AT = LocalTime.of(9, 0)
 const val EXTRA_PERSON = "person"
 
-/** Celebrations whose reminder day falls after [lastCheck], so days with the phone off are caught up. */
-fun dueReminders(data: Data, lastCheck: LocalDate, today: LocalDate): List<Upcoming> =
+private fun prefs(context: Context) = context.getSharedPreferences("reminders", Context.MODE_PRIVATE)
+
+/** How many days before a celebration the first reminder comes. */
+fun daysAhead(context: Context) = prefs(context).getInt("daysAhead", DEFAULT_DAYS_AHEAD)
+fun setDaysAhead(context: Context, days: Int) = prefs(context).edit().putInt("daysAhead", days).apply()
+
+/**
+ * Celebrations whose reminder day falls after [lastCheck], so days with the phone off are caught up. Each comes once, however
+ * many of its reminders are due. [daysThen] is what [daysAhead] was at that check: asking for more notice also brings in the
+ * celebrations that are already closer than that.
+ */
+fun dueReminders(data: Data, lastCheck: LocalDate, today: LocalDate, daysAhead: Int = DEFAULT_DAYS_AHEAD, daysThen: Int = daysAhead): List<Upcoming> =
     data.upcoming(today).filter { u ->
-        DAYS_BEFORE.any { u.date.minusDays(it) > lastCheck && u.date.minusDays(it) <= today }
+        fun due(days: Long, daysThen: Long = days) = u.date > lastCheck.plusDays(daysThen) && u.date <= today.plusDays(days)
+        // Someone who wants 2 days' notice isn't told 3 days before.
+        due(daysAhead.toLong(), minOf(daysAhead, daysThen).toLong()) || LATER_REMINDERS.any { it < daysAhead && due(it) }
     }
 
 fun scheduleReminders(context: Context, now: LocalDateTime = LocalDateTime.now()) {
@@ -43,12 +56,13 @@ class ReminderReceiver : BroadcastReceiver() {
         scheduleReminders(context)
         // Without permission, leave the reminders due so they show once it's granted.
         if (!canNotify(context)) return
-        val prefs = context.getSharedPreferences("reminders", Context.MODE_PRIVATE)
+        val prefs = prefs(context)
+        val daysAhead = daysAhead(context)
         val today = LocalDate.now()
         val lastCheck = prefs.getString("lastCheck", null)?.let(LocalDate::parse) ?: today.minusDays(1)
         // Android shows at most 50 notifications from one app.
-        dueReminders(Store.data, lastCheck, today).take(50).forEach { notify(context, it, today) }
-        prefs.edit().putString("lastCheck", today.toString()).apply()
+        dueReminders(Store.data, lastCheck, today, daysAhead, prefs.getInt("daysThen", DEFAULT_DAYS_AHEAD)).take(50).forEach { notify(context, it, today) }
+        prefs.edit().putString("lastCheck", today.toString()).putInt("daysThen", daysAhead).apply()
     }
 }
 

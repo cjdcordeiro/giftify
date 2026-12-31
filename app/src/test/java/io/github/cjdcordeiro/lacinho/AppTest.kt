@@ -10,9 +10,11 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.WindowManager
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -405,6 +407,29 @@ class AppTest {
             tap("Open backup settings")
             assertEquals("com.google.android.gms.backup.ACTION_BACKUP_SETTINGS", shadowOf(app).nextStartedActivity.action)
         }
+    }
+
+    @Test fun choosesHowEarlyToBeReminded() {
+        val inTwelveDays = Celebration(Occasion.OTHER, MonthDay.from(LocalDate.now().plusDays(12)), name = "Graduation")
+        Store.update { Data(listOf(Person(name = "Rui", celebrations = listOf(inTwelveDays)))) }
+        val notifications = shadowOf(app.getSystemService(NotificationManager::class.java))
+        ReminderReceiver().onReceive(app, Intent())
+        assertTrue(notifications.allNotifications.isEmpty())
+        launch().use {
+            ui.onNodeWithContentDescription("Settings").performClick()
+            ui.onNodeWithContentDescription("First reminder").assert(hasStateDescription("10 days before"))
+            ui.onNodeWithContentDescription("First reminder").performScrollTo().performClick()
+            ui.onNodeWithText("2 days before").performScrollTo().performClick()
+            ui.onNodeWithText("You're reminded again on the day.").assertExists()
+            ui.onNodeWithContentDescription("First reminder").performScrollTo().performClick()
+            ui.onNodeWithText("14 days before").performScrollTo().performClick()
+            ui.onNodeWithText("You're reminded again 3 days before and on the day.").assertExists()
+            it.screenshot("settings-reminders")
+        }
+        // The next morning, what's already closer than that is told once.
+        app.getSharedPreferences("reminders", Context.MODE_PRIVATE).edit().putString("lastCheck", LocalDate.now().minusDays(1).toString()).commit()
+        ReminderReceiver().onReceive(app, Intent())
+        assertEquals("Rui: Graduation in 12 days", notifications.allNotifications.single().extras.getString("android.title"))
     }
 
     @Test fun tipOnlyWithAPage() {

@@ -125,6 +125,24 @@ class ModelTest {
         assertEquals("No gift ideas yet", summary("2028-05-01", "2027-04-20"))
     }
 
+    @Test fun theFirstReminderCanBeMoved() {
+        val data = Data(listOf(Person(name = "Ana", celebrations = listOf(Celebration(BIRTHDAY, MonthDay.of(1, 30))))))
+        /** The days in January with a reminder, checking every day from the 2nd. */
+        fun days(ahead: Int) = (2..30).filter { dueReminders(data, LocalDate.of(2027, 1, it - 1), LocalDate.of(2027, 1, it), ahead).size == 1 }
+        assertEquals(listOf(20, 27, 30), days(10))
+        assertEquals(listOf(9, 27, 30), days(21))
+        assertEquals(listOf(27, 30), days(3))
+        assertEquals(listOf(28, 30), days(2))
+        assertEquals(listOf(29, 30), days(1))
+
+        fun changed(then: Int, now: Int, on: Int) =
+            dueReminders(data, LocalDate.of(2027, 1, on - 1), LocalDate.of(2027, 1, on), now, then).size
+        assertEquals(1, changed(then = 10, now = 21, on = 15)) // its new day has passed, so tell now
+        assertEquals(0, changed(then = 10, now = 21, on = 22)) // already told on the 20th
+        assertEquals(1, changed(then = 21, now = 10, on = 20))
+        assertEquals(0, changed(then = 21, now = 10, on = 15))
+    }
+
     @Test fun remindersListIdeasUntilSomethingIsBoughtForThatPerson() {
         val ana = Person("a", "Ana", listOf(Celebration(BIRTHDAY, MonthDay.of(1, 20))))
         fun gift(name: String, vararg bought: Pair<String, String>) =
