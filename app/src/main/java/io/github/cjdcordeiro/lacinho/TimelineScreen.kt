@@ -38,7 +38,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -93,7 +92,6 @@ fun TimelineScreen(open: (Route) -> Unit) {
                     stringResource(R.string.welcome_title),
                     stringResource(R.string.welcome_text),
                     stringResource(R.string.add_a_person),
-                    second = { TextAction(stringResource(R.string.contacts_action)) { open(Route.Contacts) } },
                 ) { open(Route.PersonForm()) }
                 Box(Modifier.fillMaxWidth().safeTop()) { SettingsAction { open(Route.Settings) } }
             }
@@ -258,19 +256,13 @@ private fun AddButton(open: (Route) -> Unit) {
         DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem({ Text(stringResource(R.string.person), style = MaterialTheme.typography.titleMedium) }, { menu = false; open(Route.PersonForm()) })
             DropdownMenuItem({ Text(stringResource(R.string.gift), style = MaterialTheme.typography.titleMedium) }, { menu = false; open(Route.GiftForm()) })
-            DropdownMenuItem({ Text(stringResource(R.string.contacts_action), style = MaterialTheme.typography.titleMedium) }, { menu = false; open(Route.Contacts) })
         }
     }
 }
 
-/** A lesser action on the dark first page. */
-@Composable
-private fun TextAction(text: String, onClick: () -> Unit) =
-    TextButton(onClick, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Text(text) }
-
 /** The first page, and the locked one: the ribbon comes up from the bottom of the page and writes the name. */
 @Composable
-fun Cover(title: String, text: String, action: String, second: @Composable () -> Unit = {}, onAction: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(headerColor())) {
+fun Cover(title: String, text: String, action: String, onAction: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(headerColor())) {
     LightStatusBarIcons()
     val ribbon = 56.dp // to the middle of it
     // As big as fits: the name ends 1.74 heights to the right of the ribbon. Steps of 20 keep the ribbon's edges on whole dp.
@@ -295,7 +287,6 @@ fun Cover(title: String, text: String, action: String, second: @Composable () ->
                 Button(onAction, colors = ButtonDefaults.buttonColors(Marigold, Midnight)) {
                     Text(action, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
                 }
-                second()
             }
         }
     }

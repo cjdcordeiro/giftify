@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,7 +69,7 @@ private data class Draft(
 }
 
 @Composable
-fun PersonForm(id: String?, back: () -> Unit) {
+fun PersonForm(id: String?, open: (Route) -> Unit, back: () -> Unit) {
     val existing = remember { Store.data.person(id) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -101,6 +102,7 @@ fun PersonForm(id: String?, back: () -> Unit) {
 
     // Once saved, the form is only a backdrop for the questions that follow the first person.
     FormPage(if (existing == null) stringResource(R.string.add_a_person) else stringResource(R.string.edit_person), stringResource(R.string.save_person), { if (!saved) save() }, back) {
+        if (existing == null) OutlinedButton({ open(Route.Contacts) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.contacts_action)) }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(name, photo, 72.dp)
             Column {

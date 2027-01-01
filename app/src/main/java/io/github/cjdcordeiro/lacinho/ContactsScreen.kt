@@ -48,9 +48,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Says what's read and why before Android asks, then lets the user choose who to add. */
+/** Says what's read and why before Android asks, then lets the user choose who to add. Adding them ends in [done]. */
 @Composable
-fun ContactsScreen(back: () -> Unit) {
+fun ContactsScreen(back: () -> Unit, done: () -> Unit) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     var allowed by remember { mutableStateOf(canReadContacts(context)) }
@@ -66,7 +66,7 @@ fun ContactsScreen(back: () -> Unit) {
         refused = !yes && activity?.shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS) == false
     }
 
-    if (allowed) ContactList(back)
+    if (allowed) ContactList(back, done)
     else FormPage(
         stringResource(R.string.contacts_title),
         stringResource(if (refused) R.string.contacts_open_settings else R.string.contacts_allow),
@@ -82,7 +82,7 @@ fun ContactsScreen(back: () -> Unit) {
 }
 
 @Composable
-private fun ContactList(back: () -> Unit) {
+private fun ContactList(back: () -> Unit, done: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val contacts by produceState<List<PhoneContact>?>(null) {
@@ -91,7 +91,7 @@ private fun ContactList(back: () -> Unit) {
     var chosen by rememberSaveable { mutableStateOf(longArrayOf()) }
     var saving by remember { mutableStateOf(false) }
     var tooMany by remember { mutableStateOf(false) }
-    val afterFirst = rememberFirstSteps(back)
+    val afterFirst = rememberFirstSteps(done)
     val all = contacts.orEmpty()
     val picked = all.filter { it.id in chosen }
 

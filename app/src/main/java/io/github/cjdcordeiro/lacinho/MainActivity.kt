@@ -119,6 +119,9 @@ fun LacinhoApp(requested: Route?, onRequestHandled: () -> Unit) {
         states.removeState(stack.last().toString())
         stack = ArrayList(stack.dropLast(1))
     }
+    fun home() {
+        while (stack.size > 1) back()
+    }
 
     LaunchedEffect(requested) {
         if (requested != null) {
@@ -133,9 +136,9 @@ fun LacinhoApp(requested: Route?, onRequestHandled: () -> Unit) {
         when (route) {
             Route.Timeline -> TimelineScreen(::open)
             is Route.Person -> PersonScreen(route.id, ::open, ::back)
-            is Route.PersonForm -> PersonForm(route.id, ::back)
+            is Route.PersonForm -> PersonForm(route.id, ::open, ::back)
             is Route.GiftForm -> GiftForm(route, ::back)
-            Route.Contacts -> ContactsScreen(::back)
+            Route.Contacts -> ContactsScreen(::back, done = ::home)
             Route.Settings -> SettingsScreen(::back)
         }
     }

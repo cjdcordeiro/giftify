@@ -161,7 +161,7 @@ class AppTest {
             arrayOf(5, null, null, "--01-01", Event.TYPE_BIRTHDAY, null),
         )
         launch().use {
-            it.screenshot("welcome")
+            tap("Add a person")
             tap("Add from contacts")
             it.screenshot("contacts-why")
             shadowOf(app).grantPermissions(Manifest.permission.READ_CONTACTS)
@@ -185,9 +185,15 @@ class AppTest {
 
             // Coming back offers only who's left.
             ui.onNodeWithContentDescription("Add").performClick()
+            tap("Person")
+            it.screenshot("person-form-new")
+            type("Name", "Zé")
             tap("Add from contacts")
             ui.waitUntil(5_000) { ui.onAllNodes(hasText("Zé")).fetchSemanticsNodes().isNotEmpty() }
             ui.onNodeWithText("Ana Silva").assertDoesNotExist()
+            // Changing your mind goes back to the form as it was.
+            ui.onNodeWithContentDescription("Back").performClick()
+            ui.onNode(hasSetTextAction() and hasText("Zé")).assertExists()
         }
         val (ana, rui) = Store.data.people
         assertEquals(listOf(Celebration(Occasion.BIRTHDAY, MonthDay.of(5, 12), 1990), Celebration(Occasion.ANNIVERSARY, MonthDay.of(9, 20))), ana.celebrations)
@@ -198,6 +204,7 @@ class AppTest {
 
     @Test fun contactsStayClosedWithoutPermission() {
         launch().use {
+            tap("Add a person")
             tap("Add from contacts")
             tap("Look in my contacts")
             it.onActivity { a ->
@@ -216,6 +223,7 @@ class AppTest {
         launch().use {
             ui.onNodeWithContentDescription("Add").performClick()
             ui.onNodeWithText("Person").assertIsDisplayed()
+            ui.onNodeWithText("Add from contacts").assertDoesNotExist() // it's in the person form
             tap("Gift")
             tap("Save gift")
             ui.onNodeWithText("Enter a name").assertExists()
