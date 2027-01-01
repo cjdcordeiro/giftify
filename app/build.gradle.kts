@@ -47,6 +47,11 @@ android {
     }
 }
 
+// Lets the security scan write down which libraries the app ships (see .github/workflows/security.yml).
+configurations.matching { it.name == "releaseRuntimeClasspath" }.configureEach {
+    resolutionStrategy.activateDependencyLocking()
+}
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.material3:material3")
