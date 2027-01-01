@@ -39,8 +39,16 @@ jobs:
       - run: ./gradlew compileReleaseSources --no-daemon --no-build-cache --rerun-tasks
         if: matrix.language == 'java-kotlin'
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        id: analyze
         with:
           category: /language:${{ matrix.language }}
+      - name: List what CodeQL found
+        env:
+          SARIF: ${{ steps.analyze.outputs.sarif-output }}
+        run: |
+          jq -rs '[.[].runs[].results[]] | "CodeQL findings: \(length)",
+            (.[] | "- \(.ruleId) in \(.locations[0].physicalLocation | "\(.artifactLocation.uri):\(.region.startLine)")")' \
+            "$SARIF"/*.sarif | tee -a "$GITHUB_STEP_SUMMARY"
 
   libraries:
     runs-on: ubuntu-latest
