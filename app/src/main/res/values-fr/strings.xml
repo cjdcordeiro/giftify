@@ -94,6 +94,25 @@
     <string name="open_page_for">Ouvrir la page enregistrée pour %s</string>
     <string name="edit_item">Modifier %s</string>
 
+    <!-- Choosing several gifts that aren't for anyone yet -->
+    <string name="select">Sélectionner</string>
+    <string name="stop_choosing">Arrêter la sélection</string>
+    <plurals name="chosen">
+        <item quantity="one">%d sélectionné</item>
+        <item quantity="other">%d sélectionnés</item>
+    </plurals>
+    <string name="gifts_help_choosing">Choisissez des cadeaux à attribuer à quelqu\'un ou à supprimer ensemble.</string>
+    <string name="choose_people">Choisir des personnes</string>
+    <string name="who_for_chosen">Pour qui sont-ils\u00A0?</string>
+    <string name="nobody_to_choose">Il n\'y a encore personne dans votre liste</string>
+    <string name="too_many_chosen">C\'est plus que Lacinho ne peut contenir. Choisissez-en moins.</string>
+    <plurals name="delete_gifts_question">
+        <item quantity="one">Supprimer %d cadeau\u00A0?</item>
+        <item quantity="other">Supprimer %d cadeaux\u00A0?</item>
+    </plurals>
+    <string name="save">Enregistrer</string>
+    <string name="cancel">Annuler</string>
+
     <!-- Gift form -->
     <string name="add_a_gift">Ajouter un cadeau</string>
     <string name="edit_gift">Modifier le cadeau</string>

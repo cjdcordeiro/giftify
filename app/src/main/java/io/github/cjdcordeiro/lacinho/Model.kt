@@ -222,7 +222,11 @@ data class Data(val people: List<Person> = emptyList(), val gifts: List<Gift> = 
         return if (ready == 0) ideasSaved(res, ideas.size) else if (ideas.isEmpty()) readyText else "$readyText, ${ideasSaved(res, ideas.size).lowercase()}"
     }
 
-    fun withoutGift(id: String) = copy(gifts = gifts.filter { it.id != id })
+    fun withoutGifts(ids: Set<String>) = copy(gifts = gifts.filter { it.id !in ids })
+
+    /** Gives several gifts to the same people, on top of anyone they were already for. */
+    fun withGiftsFor(giftIds: Set<String>, people: Set<String>) =
+        copy(gifts = gifts.map { if (it.id in giftIds) it.copy(personIds = it.personIds + people) else it })
 
     /** Adds everything from [other] that isn't here yet. Never removes or overwrites. */
     fun merge(other: Data): Data {

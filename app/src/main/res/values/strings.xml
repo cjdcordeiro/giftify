@@ -96,6 +96,25 @@
     <string name="open_page_for">Open saved page for %s</string>
     <string name="edit_item">Edit %s</string>
 
+    <!-- Choosing several gifts that aren't for anyone yet -->
+    <string name="select">Select</string>
+    <string name="stop_choosing">Stop selecting</string>
+    <plurals name="chosen">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="gifts_help_choosing">Choose gifts to give to someone or delete together.</string>
+    <string name="choose_people">Choose people</string>
+    <string name="who_for_chosen">Who are they for?</string>
+    <string name="nobody_to_choose">There\'s nobody on your list yet</string>
+    <string name="too_many_chosen">That\'s more than Lacinho can hold. Choose fewer.</string>
+    <plurals name="delete_gifts_question">
+        <item quantity="one">Delete %d gift?</item>
+        <item quantity="other">Delete %d gifts?</item>
+    </plurals>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+
     <!-- Gift form -->
     <string name="add_a_gift">Add a gift</string>
     <string name="edit_gift">Edit gift</string>

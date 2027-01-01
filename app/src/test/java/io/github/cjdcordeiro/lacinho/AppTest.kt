@@ -20,10 +20,13 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -273,6 +276,85 @@ class AppTest {
             assertTrue(Store.data.gifts[0].boughtOn.isEmpty())
             ui.onNodeWithText("Reading lamp").assertIsDisplayed()
             ui.onNodeWithText("Bought").assertDoesNotExist()
+        }
+    }
+
+    private val loose = listOf("Board game", "Fig candle", "Wool socks", "Tea set").map { Gift(id = it, personIds = emptySet(), name = it) } + lamp.copy(id = "lamp", personIds = emptySet())
+
+    @Test fun givesSeveralLooseGiftsToPeople() {
+        Store.update { Data(listOf(ana, rui), loose) }
+        launch().use {
+            ui.onNodeWithText("5 gift ideas").performScrollTo().performClick()
+            it.screenshot("loose")
+            tap("Select")
+            ui.onNodeWithText("Choose people").assertIsNotEnabled()
+            ui.onNodeWithText("Delete").assertIsNotEnabled()
+            tap("Board game")
+            tap("Reading lamp")
+            tap("Tea set")
+            tap("Tea set")
+            it.recreate() // turning the phone keeps the choice
+            ui.onNodeWithText("2 selected").assertIsDisplayed()
+            it.screenshot("loose-choosing")
+            tap("Choose people")
+            ui.onNodeWithText("Save").assertIsNotEnabled()
+            tap("Ana")
+            tap("Rui Tavares")
+            tap("Save")
+            ui.onNodeWithText("Board game").assertDoesNotExist()
+            ui.onNodeWithText("Tea set").assertIsDisplayed()
+            ui.onNodeWithText("Select").assertIsDisplayed()
+
+            // Giving away the rest leaves nothing to show here.
+            tap("Select")
+            tap("Select all")
+            tap("Choose people")
+            tap("Ana")
+            tap("Save")
+            ui.onNodeWithText("In 3 days, 5 gift ideas").assertIsDisplayed()
+            ui.onNodeWithText("Not for anyone yet").assertDoesNotExist()
+        }
+        Store.open(File(app.filesDir, "lacinho.html"))
+        assertEquals(setOf("Board game", "Reading lamp"), Store.data.giftsFor("rui").map { it.name }.toSet())
+        assertEquals(5, Store.data.giftsFor("ana").size)
+        assertEquals(5, Store.data.gifts.size)
+    }
+
+    @Test fun deletesSeveralLooseGifts() {
+        Store.update { Data(listOf(ana), loose + Gift(personIds = setOf("ana"), name = "Pottery class")) }
+        launch().use {
+            ui.onNodeWithText("5 gift ideas").performScrollTo().performClick()
+            ui.onNodeWithText("Wool socks").performTouchInput { longClick() }
+            ui.onNodeWithText("1 selected").assertIsDisplayed()
+            tap("Tea set")
+            tap("Delete")
+            ui.onNodeWithText("Delete 2 gifts?").assertIsDisplayed()
+            tap("Keep")
+            assertEquals(6, Store.data.gifts.size)
+            it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() } // stops choosing, and stays on the page
+            ui.onNodeWithText("Select").assertIsDisplayed()
+
+            tap("Select")
+            tap("Wool socks")
+            tap("Tea set")
+            tap("Delete")
+            ui.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
+            ui.onNodeWithText("Wool socks").assertDoesNotExist()
+        }
+        assertEquals(listOf("Board game", "Fig candle", "Reading lamp", "Pottery class"), Store.data.gifts.map { it.name })
+    }
+
+    @Test fun choosingPeopleWithNobodyOnTheList() {
+        Store.update { Data(gifts = loose) }
+        launch().use {
+            tap("5 gift ideas")
+            tap("Select")
+            tap("Tea set")
+            tap("Choose people")
+            tap("Add a person")
+            ui.onNodeWithText("Save person").assertIsDisplayed()
+            ui.onNodeWithContentDescription("Back").performClick()
+            ui.onNodeWithText("1 selected").assertIsDisplayed()
         }
     }
 
@@ -696,6 +778,15 @@ class AppTest {
             Store.update { Data(listOf(ana, rui), listOf(lamp)) }
             ui.onNodeWithText(detail).assertIsDisplayed()
             it.screenshot("$language-timeline")
+            Store.update { copy(gifts = gifts + loose) }
+            ui.onNodeWithText(text(R.string.not_for_anyone)).performScrollTo()
+            ui.onNodeWithText(ideasSaved(app.resources, 5)).performScrollTo().performClick()
+            ui.onNodeWithText(text(R.string.select)).performClick()
+            ui.onNodeWithText("Reading lamp").performClick()
+            it.screenshot("$language-loose-choosing")
+            ui.onNodeWithContentDescription(text(R.string.stop_choosing)).performClick()
+            back()
+            Store.update { withoutGifts(loose.mapTo(mutableSetOf()) { it.id }) }
             ui.onNodeWithText(turning, substring = true).performClick()
             ui.onNodeWithText("Reading lamp").performTouchInput { swipeRight() }
             it.screenshot("$language-person")

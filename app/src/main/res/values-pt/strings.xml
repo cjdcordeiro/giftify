@@ -94,6 +94,25 @@
     <string name="open_page_for">Abrir a página guardada de %s</string>
     <string name="edit_item">Editar %s</string>
 
+    <!-- Choosing several gifts that aren't for anyone yet -->
+    <string name="select">Selecionar</string>
+    <string name="stop_choosing">Parar de selecionar</string>
+    <plurals name="chosen">
+        <item quantity="one">%d selecionada</item>
+        <item quantity="other">%d selecionadas</item>
+    </plurals>
+    <string name="gifts_help_choosing">Escolha várias prendas para as atribuir a alguém ou eliminar de uma vez.</string>
+    <string name="choose_people">Escolher pessoas</string>
+    <string name="who_for_chosen">Para quem são?</string>
+    <string name="nobody_to_choose">Ainda não há ninguém na sua lista</string>
+    <string name="too_many_chosen">É mais do que o Lacinho consegue guardar. Escolha menos.</string>
+    <plurals name="delete_gifts_question">
+        <item quantity="one">Eliminar %d prenda?</item>
+        <item quantity="other">Eliminar %d prendas?</item>
+    </plurals>
+    <string name="save">Guardar</string>
+    <string name="cancel">Cancelar</string>
+
     <!-- Gift form -->
     <string name="add_a_gift">Adicionar uma prenda</string>
     <string name="edit_gift">Editar prenda</string>

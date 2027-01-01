@@ -8,6 +8,7 @@ An Android app that remembers who you give gifts to, when, and what they'd like.
 - Gift ideas saved by name, by link, or by sharing a web page to the app, which reads the name, picture and price.
 - Tapping a gift searches shops for it.
 - One gift can be for several people. Swiping it on someone's page marks it as bought for them.
+- Gifts can be saved for nobody yet. **Select** on their page, or a long press, picks several to give to people or delete at once.
 - Reminders 10 days before (or the number of days chosen in **Settings**), 3 days before, and on the day, at about 9:00. If nothing is bought yet, they list the ideas saved for that person.
 - **Add from contacts**, at the top of the page for adding a person, lists the phone's contacts that have a birthday or another date saved, and adds the ones you choose. It's the only thing that needs the contacts permission, asks for it there, and never changes a contact. Google Play wants a declaration of why an app needs that permission once it targets Android 17 (API 37).
 - A home screen widget with the next celebrations. The taller it is, the more it shows. With the app locked it says nothing about gifts, like reminders.

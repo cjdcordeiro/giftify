@@ -168,9 +168,9 @@ fun <T> Choice(label: String, value: String, options: List<Pair<T, String>>, mod
 fun ErrorText(message: String) = Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
-fun DeleteButton(label: String, question: String, onDelete: () -> Unit) {
+fun DeleteButton(label: String, question: String, enabled: Boolean = true, onDelete: () -> Unit) {
     var asking by remember { mutableStateOf(false) }
-    TextButton({ asking = true }) { Text(label) }
+    TextButton({ asking = true }, enabled = enabled) { Text(label) }
     if (asking) AlertDialog(
         onDismissRequest = { asking = false },
         title = { Text(question) },

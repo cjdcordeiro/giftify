@@ -136,7 +136,7 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
             label = { Text(stringResource(R.string.gift_price)) }, singleLine = true,
         )
         if (existing != null) DeleteButton(stringResource(R.string.delete_gift), if (existing.personIds.size > 1) stringResource(R.string.delete_gift_for_all, existing.name) else stringResource(R.string.delete_gift_question, existing.name)) {
-            Store.update { withoutGift(existing.id) }
+            Store.update { withoutGifts(setOf(existing.id)) }
             back()
         }
     }
