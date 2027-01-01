@@ -1,0 +1,2 @@
+- When a gift's picture can't be loaded, the site's own icon is shown instead. Gifts loaded from a file get one too, when you open their list.
+- Smaller text in the list of gifts, so more of each name fits on a line.
