@@ -161,6 +161,15 @@
     <string name="copy_loaded">Cópia carregada: %1$s, %2$s</string>
     <string name="copy_too_big">É mais do que o Lacinho consegue guardar. Nada foi carregado.</string>
     <string name="copy_empty">Nenhum marcador encontrado nesse ficheiro</string>
+    <string name="calendar_file">Ficheiro de calendário</string>
+    <string name="calendar_text">Leve as datas para o seu calendário: guarde-as num ficheiro .ics e depois abra-o ou importe-o lá. Os dias que mudam todos os anos, como a Páscoa, são incluídos para os próximos %d anos. O ficheiro não acompanha as alterações que fizer depois na sua lista.</string>
+    <string name="calendar_export">Exportar datas</string>
+    <string name="calendar_no_gifts">As prendas não são incluídas</string>
+    <string name="calendar_no_gifts_text">O ficheiro de calendário só tem nomes e datas. As suas prendas continuam no Lacinho, mas não estão no ficheiro, e o Lacinho não o consegue voltar a carregar. Para guardar tudo, use antes «Guardar uma cópia».</string>
+    <string name="calendar_confirm">Exportar só as datas</string>
+    <string name="calendar_saved">Datas exportadas</string>
+    <string name="calendar_failed">Não foi possível exportar as datas. Experimente outra pasta.</string>
+    <string name="calendar_event">%1$s: %2$s</string>
     <string name="tip_title">Deixar uma gorjeta</string>
     <string name="tip_text">O Lacinho é gratuito e tudo funciona, quer deixe gorjeta quer não. Se quiser agradecer a quem o faz, pode deixar uma gorjeta numa página web.</string>
     <string name="tip_open">Abrir a página das gorjetas</string>

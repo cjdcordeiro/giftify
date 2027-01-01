@@ -558,6 +558,41 @@ class AppTest {
         }
     }
 
+    @Test fun exportsDatesAfterSayingGiftsAreLeftOut() {
+        val uri = Uri.parse("content://files/lacinho.ics")
+        val written = ByteArrayOutputStream()
+        shadowOf(app.contentResolver).registerOutputStream(uri, written)
+        launch().use {
+            ui.onNodeWithContentDescription("Settings").performClick()
+            ui.onNodeWithText("Export dates").performScrollTo().performClick()
+            ui.onNodeWithText("No dates yet").assertExists() // nothing to export
+            ui.onNodeWithText("Gifts aren't included").assertDoesNotExist()
+        }
+        val data = Data(listOf(ana), listOf(lamp))
+        Store.update { data }
+        launch().use {
+            ui.onNodeWithContentDescription("Settings").performClick()
+            ui.onNodeWithText("Export dates").performScrollTo()
+            it.screenshot("settings-calendar")
+            tap("Export dates")
+            ui.onNodeWithText("Gifts aren't included").assertIsDisplayed()
+            tap("Not now")
+            it.onActivity { a -> assertNull(shadowOf(a).nextStartedActivityForResult) }
+            tap("Export dates")
+            tap("Export only dates")
+            it.onActivity { a ->
+                val asked = shadowOf(a).nextStartedActivityForResult
+                assertEquals("text/calendar", asked.intent.type)
+                assertEquals("lacinho.ics", asked.intent.getStringExtra(Intent.EXTRA_TITLE))
+                shadowOf(a).receiveResult(asked.intent, Activity.RESULT_OK, Intent().setData(uri))
+            }
+            ui.waitForIdle()
+            assertTrue("SUMMARY:Ana: Birthday" in written.toString())
+            assertTrue("Reading lamp" !in written.toString())
+            assertEquals(data, Store.data)
+        }
+    }
+
     @Test fun lockingTakesGiftsOutOfRemindersAlreadyShown() {
         Store.update { Data(listOf(ana), listOf(lamp)) }
         val manager = app.getSystemService(NotificationManager::class.java)
@@ -678,6 +713,8 @@ class AppTest {
             it.screenshot("$language-settings")
             ui.onNodeWithText(text(R.string.load_copy)).performScrollTo()
             it.screenshot("$language-settings-end")
+            ui.onNodeWithText(text(R.string.calendar_export)).performScrollTo().performClick()
+            ui.onNodeWithText(text(R.string.calendar_no_gifts)).assertIsDisplayed()
         }
         val manager = app.getSystemService(NotificationManager::class.java)
         ReminderReceiver().onReceive(app, Intent())

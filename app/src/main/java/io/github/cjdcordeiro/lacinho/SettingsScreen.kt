@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 /** Where tips are left, or empty to leave tips out of the app. Set in gradle.properties. */
 var tipPage = BuildConfig.TIP_PAGE
@@ -58,18 +61,18 @@ fun SettingsScreen(back: () -> Unit) {
     val messages = remember { SnackbarHostState() }
     fun say(text: String) = scope.launch { messages.showSnackbar(text) }
 
-    // The app may have locked while the place was chosen. Then the copy waits until it's unlocked.
-    var copyTo by rememberSaveable { mutableStateOf<Uri?>(null) }
-    val saveCopy = rememberLauncherForActivityResult(CreateDocument("text/html")) { copyTo = it }
-    LaunchedEffect(copyTo, Lock.closed) {
-        val uri = copyTo
-        if (uri == null || Lock.closed) return@LaunchedEffect
-        copyTo = null
-        say(
-            runCatching { context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Store.data.toBookmarks().encodeToByteArray()) } }
-                .fold({ res.getString(R.string.copy_saved) }, { res.getString(R.string.copy_failed) }),
-        )
+    val saveCopy = rememberFileSaver("text/html", { say(res.getString(if (it) R.string.copy_saved else R.string.copy_failed)) }) { Store.data.toBookmarks() }
+    val saveDates = rememberFileSaver("text/calendar", { say(res.getString(if (it) R.string.calendar_saved else R.string.calendar_failed)) }) {
+        Store.data.toCalendar(res, LocalDate.now())
     }
+    var askingDates by rememberSaveable { mutableStateOf(false) }
+    if (askingDates) AlertDialog(
+        onDismissRequest = { askingDates = false },
+        title = { Text(stringResource(R.string.calendar_no_gifts)) },
+        text = { Text(stringResource(R.string.calendar_no_gifts_text)) },
+        confirmButton = { TextButton({ askingDates = false; saveDates("lacinho.ics") }) { Text(stringResource(R.string.calendar_confirm)) } },
+        dismissButton = { TextButton({ askingDates = false }) { Text(stringResource(R.string.not_now)) } },
+    )
     val loadCopy = rememberLauncherForActivityResult(OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             val result = runCatching {
@@ -138,8 +141,15 @@ fun SettingsScreen(back: () -> Unit) {
                 style = MaterialTheme.typography.bodyLarge,
             )
             val buttonColors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
-            OutlinedButton({ saveCopy.launch("lacinho.html") }, Modifier.fillMaxWidth(), colors = buttonColors) { Text(stringResource(R.string.save_copy), Modifier.padding(vertical = 6.dp)) }
+            OutlinedButton({ saveCopy("lacinho.html") }, Modifier.fillMaxWidth(), colors = buttonColors) { Text(stringResource(R.string.save_copy), Modifier.padding(vertical = 6.dp)) }
             OutlinedButton({ loadCopy.launch(arrayOf("text/html", "application/octet-stream")) }, Modifier.fillMaxWidth(), colors = buttonColors) { Text(stringResource(R.string.load_copy), Modifier.padding(vertical = 6.dp)) }
+
+            Text(stringResource(R.string.calendar_file), Modifier.padding(top = 20.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.calendar_text, CALENDAR_YEARS), style = MaterialTheme.typography.bodyLarge)
+            OutlinedButton(
+                { if (Store.data.people.any { it.celebrations.isNotEmpty() }) askingDates = true else say(res.getString(R.string.no_dates)) },
+                Modifier.fillMaxWidth(), colors = buttonColors,
+            ) { Text(stringResource(R.string.calendar_export), Modifier.padding(vertical = 6.dp)) }
 
             if (tipPage.isNotEmpty()) {
                 Text(stringResource(R.string.tip_title), Modifier.padding(top = 20.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
@@ -151,6 +161,22 @@ fun SettingsScreen(back: () -> Unit) {
             }
         }
     }
+}
+
+/** Returns what asks where to save a file, with the name to suggest. [content] is read once the place is chosen. */
+@Composable
+private fun rememberFileSaver(type: String, done: (Boolean) -> Unit, content: () -> String): (String) -> Unit {
+    val context = LocalContext.current
+    // The app may have locked while the place was chosen. Then the file waits until it's unlocked.
+    var target by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val choose = rememberLauncherForActivityResult(CreateDocument(type)) { target = it }
+    LaunchedEffect(target, Lock.closed) {
+        val uri = target
+        if (uri == null || Lock.closed) return@LaunchedEffect
+        target = null
+        done(runCatching { context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(content().encodeToByteArray()) } }.isSuccess)
+    }
+    return { choose.launch(it) }
 }
 
 /** Android has no public shortcut to its backup page, so try the one in Google Play services, then plain settings. */

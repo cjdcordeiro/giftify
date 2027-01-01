@@ -15,6 +15,7 @@ An Android app that remembers who you give gifts to, when, and what they'd like.
 - **Settings > Lock the app** asks for the phone's own screen lock (fingerprint, face or PIN) every time the app opens, hides the list from recent apps and screenshots, and leaves gifts out of reminders. Turning it off asks for the screen lock too. The backup keeps the setting, so a restored list opens with the new phone's screen lock, or without one if that phone has none. A copy you save as a file isn't locked.
 - The cup at the top left of the timeline, or **Settings > Leave a tip**, opens a web page for anyone who wants to say thanks. It unlocks nothing. The page is `tipPage` in `gradle.properties`; a Google Play build must leave both out with `-PtipPage=`.
 - In English, French, Portuguese (as spoken in Portugal) and Spanish. It follows the phone's language, and on Android 13 and later you can pick another one for Lacinho alone in the phone's settings.
+- **Settings > Export dates** saves the celebrations as an `.ics` file that calendar apps import. It holds names and dates, never gifts, so it isn't a backup, and the app says so first. Days that move each year are written for the next 5 years.
 - No account and no server. The app only goes online to read the pages you save.
 
 ## Your data

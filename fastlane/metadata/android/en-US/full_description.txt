@@ -6,6 +6,7 @@ You find the perfect gift in March. The birthday is in August. Lacinho keeps the
 <li>Reminders 10 days before, 3 days before and on the day. You can choose how early the first one comes.</li>
 <li>If nothing is bought yet, the reminder lists the ideas you saved for that person.</li>
 <li>A home screen widget with the next celebrations.</li>
+<li>Export the dates to a file your calendar can import.</li>
 </ul>
 
 <b>Save ideas as they come to you</b>

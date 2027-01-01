@@ -161,6 +161,15 @@
     <string name="copy_loaded">Copia cargada: %1$s, %2$s</string>
     <string name="copy_too_big">Es más de lo que cabe en Lacinho. No se ha cargado nada.</string>
     <string name="copy_empty">No hay marcadores en ese archivo</string>
+    <string name="calendar_file">Archivo de calendario</string>
+    <string name="calendar_text">Lleva las fechas a tu calendario: guárdalas en un archivo .ics y luego ábrelo o impórtalo allí. Los días que cambian cada año, como la Pascua, se incluyen para los próximos %d años. El archivo no refleja los cambios que hagas después en tu lista.</string>
+    <string name="calendar_export">Exportar fechas</string>
+    <string name="calendar_no_gifts">Los regalos no se incluyen</string>
+    <string name="calendar_no_gifts_text">El archivo de calendario solo tiene nombres y fechas. Tus regalos siguen en Lacinho, pero no están en el archivo, y Lacinho no puede volver a cargarlo. Para conservarlo todo, usa «Guardar una copia».</string>
+    <string name="calendar_confirm">Exportar solo fechas</string>
+    <string name="calendar_saved">Fechas exportadas</string>
+    <string name="calendar_failed">No se han podido exportar las fechas. Prueba con otra carpeta.</string>
+    <string name="calendar_event">%1$s: %2$s</string>
     <string name="tip_title">Dejar una propina</string>
     <string name="tip_text">Lacinho es gratis y todo funciona, dejes propina o no. Si quieres dar las gracias a quien lo hace, puedes dejar una propina en una página web.</string>
     <string name="tip_open">Abrir la página de propinas</string>

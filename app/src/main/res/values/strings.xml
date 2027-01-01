@@ -163,6 +163,16 @@
     <string name="copy_loaded">Loaded %1$s and %2$s</string>
     <string name="copy_too_big">That\'s more than Lacinho can hold. Nothing was loaded.</string>
     <string name="copy_empty">No bookmarks found in that file</string>
+    <string name="calendar_file">Calendar file</string>
+    <string name="calendar_text">Put the dates in your calendar: save them as an .ics file, then open or import it there. Days that move each year, such as Easter, are included for the next %d years. The file doesn\'t follow later changes to your list.</string>
+    <string name="calendar_export">Export dates</string>
+    <string name="calendar_no_gifts">Gifts aren\'t included</string>
+    <string name="calendar_no_gifts_text">The calendar file has only names and dates. Your gifts stay in Lacinho, but they aren\'t in the file, and Lacinho can\'t load it back. To keep everything, use Save a copy instead.</string>
+    <string name="calendar_confirm">Export only dates</string>
+    <string name="calendar_saved">Dates exported</string>
+    <string name="calendar_failed">The dates couldn\'t be exported. Try another folder.</string>
+    <!-- An event in the calendar file: who, then what -->
+    <string name="calendar_event">%1$s: %2$s</string>
     <string name="tip_title">Leave a tip</string>
     <string name="tip_text">Lacinho is free, and everything in it works whether you tip or not. If you\'d like to thank the person who makes it, you can leave a tip on a web page.</string>
     <string name="tip_open">Open the tip page</string>

@@ -161,6 +161,15 @@
     <string name="copy_loaded">Copie chargée\u00A0: %1$s, %2$s</string>
     <string name="copy_too_big">C\'est plus que ce que Lacinho peut contenir. Rien n\'a été chargé.</string>
     <string name="copy_empty">Aucun favori trouvé dans ce fichier</string>
+    <string name="calendar_file">Fichier de calendrier</string>
+    <string name="calendar_text">Ajoutez les dates à votre agenda\u00A0: enregistrez-les dans un fichier .ics, puis ouvrez-le ou importez-le dans l\'agenda. Les jours qui changent chaque année, comme Pâques, sont inclus pour les %d prochaines années. Le fichier ne suit pas les changements faits ensuite dans votre liste.</string>
+    <string name="calendar_export">Exporter les dates</string>
+    <string name="calendar_no_gifts">Les cadeaux ne sont pas inclus</string>
+    <string name="calendar_no_gifts_text">Le fichier de calendrier ne contient que des noms et des dates. Vos cadeaux restent dans Lacinho, mais ils ne sont pas dans le fichier, et Lacinho ne peut pas le recharger. Pour tout garder, utilisez plutôt «\u00A0Enregistrer une copie\u00A0».</string>
+    <string name="calendar_confirm">Exporter seulement les dates</string>
+    <string name="calendar_saved">Dates exportées</string>
+    <string name="calendar_failed">Impossible d\'exporter les dates. Essayez un autre dossier.</string>
+    <string name="calendar_event">%1$s\u00A0: %2$s</string>
     <string name="tip_title">Laisser un pourboire</string>
     <string name="tip_text">Lacinho est gratuit, et tout y fonctionne, que vous laissiez un pourboire ou non. Si vous voulez remercier la personne qui crée l\'appli, vous pouvez laisser un pourboire sur une page web.</string>
     <string name="tip_open">Ouvrir la page des pourboires</string>
