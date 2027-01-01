@@ -606,15 +606,20 @@ class AppTest {
 
     @Test fun tipOnlyWithAPage() {
         val built = tipPage
+        Store.update { Data(listOf(ana, rui), listOf(lamp)) }
         try {
             tipPage = ""
             launch().use {
+                ui.onNodeWithContentDescription("Leave a tip").assertDoesNotExist()
                 ui.onNodeWithContentDescription("Settings").performClick()
                 ui.onNodeWithText("Load a copy").assertExists()
                 ui.onNodeWithText("Leave a tip").assertDoesNotExist()
             }
             tipPage = built.ifEmpty { "https://tips.example/lacinho" }
             launch().use {
+                it.screenshot("tip-icon")
+                ui.onNodeWithContentDescription("Leave a tip").performClick()
+                assertEquals(tipPage, shadowOf(app).nextStartedActivity.dataString)
                 ui.onNodeWithContentDescription("Settings").performClick()
                 ui.onNodeWithText("Open the tip page").performScrollTo()
                 it.screenshot("tip")

@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -203,7 +204,14 @@ private fun Logo(height: Dp, modifier: Modifier = Modifier) = Image(
 private fun Header(onSettings: () -> Unit) = Box(Modifier.fillMaxWidth().background(headerColor()).safeTop().padding(top = 12.dp)) {
     val height = BAND * 10
     Logo(height, Modifier.padding(start = DATE_WIDTH + RIBBON_WIDTH / 2 - height * 0.3f))
+    if (tipPage.isNotEmpty()) TipAction()
     SettingsAction(onSettings)
+}
+
+@Composable
+private fun BoxScope.TipAction() = Box(Modifier.align(Alignment.TopStart).padding(start = 4.dp)) {
+    val context = LocalContext.current
+    CompositionLocalProvider(LocalContentColor provides Color.White) { IconAction(R.drawable.ic_tip, stringResource(R.string.tip_title)) { openWeb(context, tipPage) } }
 }
 
 @Composable

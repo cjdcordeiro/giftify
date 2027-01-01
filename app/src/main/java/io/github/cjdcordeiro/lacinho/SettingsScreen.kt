@@ -47,7 +47,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Where tips are left, or empty for no tip section. Set in gradle.properties. */
+/** Where tips are left, or empty to leave tips out of the app. Set in gradle.properties. */
 var tipPage = BuildConfig.TIP_PAGE
 
 @Composable
