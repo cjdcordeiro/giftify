@@ -4,7 +4,12 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.util.Base64
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -66,14 +71,58 @@ private fun JSONObject.text(key: String): String? = when (val v = opt(key).takeI
     else -> v.toString()
 }?.trim()?.ifEmpty { null }
 
-/** Reads a product page. Throws when the site refuses or can't be reached. Tests replace it. */
+/** The site's own icons, sharpest first. Every site can also have one at /favicon.ico, whether its pages say so or not. */
+internal fun iconUrls(doc: Document): List<String> = doc.select("link[rel~=(?i)^(shortcut )?icon$], link[rel~=(?i)^apple-touch-icon]")
+    .filterNot { it.attr("type").contains("svg", ignoreCase = true) || it.attr("href").contains(".svg", ignoreCase = true) } // Android can't read those
+    .sortedByDescending {
+        it.attr("sizes").split(' ').maxOf { size -> size.substringBefore('x').toIntOrNull() ?: 0 }
+            .takeIf { px -> px > 0 } ?: if (it.attr("rel").startsWith("apple", ignoreCase = true)) 180 else 0
+    }
+    .map { it.absUrl("href") }.filter(::isWebUrl).distinct().take(2) + listOfNotNull(faviconUrl(doc.location()))
+
+private fun faviconUrl(url: String) = org.jsoup.internal.StringUtil.resolve(url, "/favicon.ico").ifEmpty { null }
+
+/**
+ * Reads a product page. Its picture is the site's icon when the product's own can't be had, even if the site refuses to show the page.
+ * Throws when the site gives nothing at all. Tests replace it.
+ */
 var fetchPage: suspend (String) -> Page = { url ->
     withContext(Dispatchers.IO) {
-        val page = parsePage(request(url).get())
-        page.copy(
-            name = page.name.takeIf { page.isNamed(url) },
-            image = page.image?.let { runCatching { thumbnail(request(it).ignoreContentType(true).execute().bodyAsBytes()) }.getOrNull() },
-        )
+        val doc = runCatching { request(url).get() }
+        val page = doc.mapCatching(::parsePage)
+        val icons = doc.mapCatching(::iconUrls).getOrNull() ?: listOfNotNull(faviconUrl(url))
+        val image = page.getOrNull()?.image?.let { fetchPicture(it, 15_000) } ?: icons.firstNotNullOfOrNull { fetchPicture(it, 5_000) }
+        if (image == null) page.getOrThrow()
+        Page(page.getOrNull()?.takeIf { it.isNamed(url) }?.name, page.getOrNull()?.price, image)
+    }
+}
+
+private fun fetchPicture(url: String, timeout: Int): String? =
+    runCatching { thumbnail(request(url).timeout(timeout).ignoreContentType(true).execute().bodyAsBytes()) }.getOrNull()
+
+/** Links that were already tried since the app started, so that a site without a picture isn't asked again and again. */
+private val tried = mutableSetOf<String>()
+
+/** Looks for the pictures that gifts with a link don't have yet, like those loaded from a file, and saves each as it arrives. */
+suspend fun findPictures(gifts: List<Gift>) = coroutineScope {
+    val turns = Semaphore(4)
+    gifts.filter { it.image == null }.mapNotNullTo(LinkedHashSet()) { it.url }.filter { it !in tried }.forEach { url ->
+        launch {
+            val image = turns.withPermit {
+                try {
+                    fetchPage(url).image
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) { // a badly nested page can overflow the stack
+                    null
+                }
+            }
+            tried += url
+            if (image != null) try {
+                Store.update { withPicture(url, image).checkSize() }
+            } catch (_: TooBig) { // the list matters more than its pictures
+            }
+        }
     }
 }
 

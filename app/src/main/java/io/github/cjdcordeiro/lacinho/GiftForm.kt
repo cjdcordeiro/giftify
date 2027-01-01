@@ -104,9 +104,9 @@ fun GiftForm(route: Route.GiftForm, back: () -> Unit) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         )
         if (reading) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (image != null && url != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!image.isNullOrEmpty() && url != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             GiftPicture(image)
-            TextButton({ image = null }) { Text(stringResource(R.string.remove_picture)) }
+            TextButton({ image = NO_PICTURE }) { Text(stringResource(R.string.remove_picture)) }
         }
         OutlinedTextField(
             name, { name = it.oneLine(); typedName = it.isNotBlank() }, Modifier.fillMaxWidth(),

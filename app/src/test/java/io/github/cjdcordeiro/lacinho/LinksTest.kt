@@ -1,5 +1,6 @@
 package io.github.cjdcordeiro.lacinho
 
+import android.graphics.Bitmap
 import org.jsoup.Jsoup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,8 +9,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LinksTest {
     private fun parse(html: String) = parsePage(Jsoup.parse(html, "https://shop.example/p/1"))
 
@@ -60,6 +65,26 @@ class LinksTest {
     @Test fun aSiteAddressIsNotAName() {
         assertFalse(Page("Amazon.com", null, null).isNamed("https://www.amazon.com/dp/B08N5"))
         assertTrue(Page("Blue mug", null, null).isNamed("https://www.amazon.com/dp/B08N5"))
+    }
+
+    @Test fun siteIconsSharpestFirst() {
+        fun icons(html: String) = iconUrls(Jsoup.parse(html, "https://shop.example/p/1"))
+        assertEquals(listOf("https://shop.example/favicon.ico"), icons("<title>No icons</title>"))
+        assertEquals(
+            listOf("https://shop.example/touch.png", "https://cdn.example/32.png", "https://shop.example/favicon.ico"),
+            icons(
+                """<link rel="icon" href="/logo.svg" type="image/svg+xml" sizes="any"><link rel="shortcut icon" href="/16.png" sizes="16x16">
+                <link rel="icon" href="//cdn.example/32.png" sizes="16x16 32x32"><link rel="mask-icon" href="/mask.png"><link rel="apple-touch-icon" href="/touch.png">""",
+            ),
+        )
+    }
+
+    @Test fun iconFilesCanBeRead() {
+        // A 16 px favicon.ico with a PNG inside.
+        val png = java.io.ByteArrayOutputStream().also { Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val ico = ByteBuffer.allocate(22 + png.size).order(ByteOrder.LITTLE_ENDIAN)
+            .putShort(0).putShort(1).putShort(1).put(16).put(16).put(0).put(0).putShort(1).putShort(32).putInt(png.size).putInt(22).put(png).array()
+        assertEquals(16, readPicture(thumbnail(ico))!!.width)
     }
 
     @Test fun endlessTextIsCut() {

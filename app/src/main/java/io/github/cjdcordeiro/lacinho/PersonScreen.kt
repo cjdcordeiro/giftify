@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -70,6 +71,8 @@ fun PersonScreen(id: String?, open: (Route) -> Unit, back: () -> Unit) {
     val gifts = data.giftsFor(id)
     val context = LocalContext.current
     val res = LocalResources.current
+
+    LaunchedEffect(id) { findPictures(gifts) }
 
     // Only for ideas that aren't for anyone yet: the ones chosen to change together. Null when not choosing.
     var chosen by rememberSaveable { mutableStateOf<Set<String>?>(null) }
@@ -209,8 +212,8 @@ private fun GiftRow(
     GiftPicture(gift.image)
     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
         GiftDetails(gift)
-        if (boughtOn != null) Text(stringResource(R.string.bought_on, boughtOn.format(LocalResources.current, "d MMM yyyy")), style = MaterialTheme.typography.bodyMedium)
-        if (others.isNotEmpty()) Text(stringResource(R.string.also_for, others), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+        if (boughtOn != null) Text(stringResource(R.string.bought_on, boughtOn.format(LocalResources.current, "d MMM yyyy")), style = MaterialTheme.typography.bodySmall)
+        if (others.isNotEmpty()) Text(stringResource(R.string.also_for, others), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
     }
     if (gift.url != null) IconAction(R.drawable.ic_open, stringResource(R.string.open_page_for, gift.name), onOpenLink)
     IconAction(R.drawable.ic_edit, stringResource(R.string.edit_item, gift.name), onEdit)
@@ -218,9 +221,9 @@ private fun GiftRow(
 
 @Composable
 private fun GiftDetails(gift: Gift) {
-    Text(gift.name, style = MaterialTheme.typography.titleMedium)
-    gift.price?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.secondary) }
-    gift.url?.let { Text(it.toUri().host.orEmpty().removePrefix("www."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    Text(gift.name, style = MaterialTheme.typography.titleSmall)
+    gift.price?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary) }
+    gift.url?.let { Text(it.toUri().host.orEmpty().removePrefix("www."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 
 /** The same row while choosing several gifts: tapping anywhere on it ticks it. */
@@ -305,11 +308,13 @@ private fun PeopleDialog(onClose: () -> Unit, onSave: (Set<String>) -> Unit) {
 @Composable
 fun GiftPicture(image: String?) {
     val picture = rememberPicture(image)
+    val small = picture != null && maxOf(picture.width, picture.height) < 100 // a site's icon, which would blur if it filled the box
     Box(
-        Modifier.size(64.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.secondaryContainer),
+        // Icons are mostly drawn for a light background, in the dark theme too.
+        Modifier.size(56.dp).clip(MaterialTheme.shapes.medium).background(if (small) Color(0xFFEDEFF8) else MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        if (picture != null) Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (picture != null) Image(picture, null, if (small) Modifier.size(32.dp) else Modifier.fillMaxSize(), contentScale = if (small) ContentScale.Fit else ContentScale.Crop)
         else Icon(painterResource(R.drawable.ic_gift), null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
     }
 }

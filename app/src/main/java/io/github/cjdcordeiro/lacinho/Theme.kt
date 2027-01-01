@@ -62,6 +62,7 @@ private val typography = Typography(
     headlineSmall = type(24, 28, FontWeight.Bold),
     titleLarge = type(20, 26, FontWeight.Bold),
     titleMedium = type(17, 22, FontWeight.Bold),
+    titleSmall = type(14, 18, FontWeight.Bold),
     bodyLarge = type(16, 24),
     bodyMedium = type(14, 20),
     bodySmall = type(13, 18),

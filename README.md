@@ -5,7 +5,7 @@ An Android app that remembers who you give gifts to, when, and what they'd like.
 ![A 25-second tour of Lacinho: a gift idea is shared to the app in March, a reminder brings it back ten days before the birthday in August, and a swipe marks it as bought.](docs/launch.gif)
 
 - A timeline of upcoming celebrations, soonest first.
-- Gift ideas saved by name, by link, or by sharing a web page to the app, which reads the name, picture and price.
+- Gift ideas saved by name, by link, or by sharing a web page to the app, which reads the name, picture and price. When a page has no picture to give, the site's icon stands in, fetched from that site and no one else. Gifts loaded from a file get theirs when their list is opened.
 - Tapping a gift searches shops for it.
 - One gift can be for several people. Swiping it on someone's page marks it as bought for them.
 - Gifts can be saved for nobody yet. **Select** on their page, or a long press, picks several to give to people or delete at once.

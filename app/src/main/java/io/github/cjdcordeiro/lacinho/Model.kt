@@ -32,13 +32,16 @@ data class Person(
     val photo: String? = null, // a small image as a data: URI
 )
 
+/** The user removed the picture, so don't look for one again. */
+const val NO_PICTURE = ""
+
 data class Gift(
     val id: String = newId(),
     val personIds: Set<String>, // empty: an idea that isn't for anyone yet
     val name: String,
     val url: String? = null,
     val price: String? = null,
-    val image: String? = null, // a small image as a data: URI
+    val image: String? = null, // a small image as a data: URI, or NO_PICTURE
     val boughtOn: Map<String, LocalDate> = emptyMap(), // by person, since a shared gift can be bought for one of them
 )
 
@@ -221,6 +224,10 @@ data class Data(val people: List<Person> = emptyList(), val gifts: List<Gift> = 
         val readyText = res.getQuantityString(R.plurals.gifts_bought, ready, ready)
         return if (ready == 0) ideasSaved(res, ideas.size) else if (ideas.isEmpty()) readyText else "$readyText, ${ideasSaved(res, ideas.size).lowercase()}"
     }
+
+    /** For every gift with this link that has no picture yet. */
+    fun withPicture(url: String, image: String) =
+        copy(gifts = gifts.map { if (it.url == url && it.image == null) it.copy(image = image) else it })
 
     fun withoutGifts(ids: Set<String>) = copy(gifts = gifts.filter { it.id !in ids })
 

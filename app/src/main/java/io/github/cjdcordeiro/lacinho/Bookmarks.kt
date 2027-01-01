@@ -125,7 +125,7 @@ fun parseBookmarks(html: String): Data {
             name = name,
             url = url.takeIf { isWebUrl(it) && !it.startsWith(SEARCH) },
             price = a.attr("data-price").take(MAX_TEXT).ifEmpty { null },
-            image = picture(a.attr("icon")),
+            image = if (a.hasAttr("icon") && a.attr("icon") == NO_PICTURE) NO_PICTURE else picture(a.attr("icon")),
         )
     }
     for (folder in doc.select("h3")) {

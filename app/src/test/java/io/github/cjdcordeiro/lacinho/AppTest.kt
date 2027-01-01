@@ -375,6 +375,46 @@ class AppTest {
         assertTrue(gift.image!!.startsWith("data:image/webp;base64,"))
     }
 
+    @Test fun loadedGiftsGetTheirPictures() {
+        val asked = java.util.Collections.synchronizedList(mutableListOf<String>())
+        fetchPage = { url ->
+            asked += url
+            if ("closed" in url) throw IOException("refused")
+            Page("Shop", null, icon())
+        }
+        fun gift(name: String, url: String?, image: String? = null) = Gift(id = name, personIds = emptySet(), name = name, url = url, image = image)
+        Store.update {
+            Data(
+                gifts = listOf(
+                    gift("Trekking with llamas in the mountains above the lake", "https://icons.example/"), gift("Cheese bath", "https://icons.example/"),
+                    gift("Lamp", "https://photo.example/", picture()), gift("Plain", "https://plain.example/", NO_PICTURE),
+                    gift("Closed", "https://closed.example/"), gift("No link", null),
+                ),
+            )
+        }
+        launch().use {
+            tap("6 gift ideas")
+            ui.waitUntil(5_000) { Store.data.gifts[1].image != null && asked.size == 2 }
+            it.screenshot("loose-icons")
+            ui.onNodeWithContentDescription("Back").performClick()
+            tap("6 gift ideas")
+            ui.waitForIdle()
+
+            // A removed picture stays removed.
+            ui.onNodeWithContentDescription("Edit Cheese bath").performClick()
+            tap("Remove picture")
+            tap("Save gift")
+            ui.waitForIdle()
+        }
+        assertEquals(setOf("https://icons.example/", "https://closed.example/"), asked.toSet())
+        assertEquals(2, asked.size)
+        Store.open(File(app.filesDir, "lacinho.html"))
+        assertEquals(listOf(icon(), NO_PICTURE, picture(), NO_PICTURE, null, null), Store.data.gifts.map { it.image })
+    }
+
+    private fun icon() = java.io.ByteArrayOutputStream().also { Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFFD0342C.toInt()) }.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        .let { thumbnail(it.toByteArray()) }
+
     @Test fun unreadablePageStillSavesWithATypedName() {
         share("https://shop.example/secret").use {
             ui.waitUntil(5_000) { ui.onAllNodes(hasText("Type the name yourself", substring = true)).fetchSemanticsNodes().isNotEmpty() }
