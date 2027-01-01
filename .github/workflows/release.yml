@@ -1,0 +1,69 @@
+name: Release
+on:
+  release:
+    types: [published]
+  workflow_dispatch: # for a release that has no APK yet
+    inputs:
+      tag:
+        description: Tag of an existing release, such as v0.1.0
+        required: true
+concurrency: release-${{ inputs.tag || github.event.release.tag_name }}
+permissions:
+  contents: read
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: ./gradlew assembleRelease --no-build-cache --stacktrace
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: unsigned-apk
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
+  # A separate job, so nothing that runs during the build can reach the key.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: unsigned-apk
+      - name: Sign the APK
+        env:
+          KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::The release key is missing. See docs/releasing.md."
+            exit 1
+          fi
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/release.p12"' EXIT
+          base64 -d <<< "$KEYSTORE" > "$RUNNER_TEMP/release.p12"
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          apk="lacinho-${TAG#v}.apk"
+          # Keeping the alignment leaves the contents as built, so others can reproduce the APK.
+          "$tools/apksigner" sign --alignment-preserved \
+            --ks "$RUNNER_TEMP/release.p12" --ks-type PKCS12 --ks-key-alias lacinho \
+            --ks-pass env:KEYSTORE_PASSWORD --out "$apk" app-release-unsigned.apk
+          "$tools/apksigner" verify --print-certs "$apk" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+      - name: Attach it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY"

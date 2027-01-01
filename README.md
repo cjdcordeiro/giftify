@@ -33,6 +33,8 @@ You need JDK 21 and the Android SDK.
 
 CI runs the same on every push and attaches the test APK and screenshots to the run. Test APKs are signed with the public key in `app/debug.keystore`, so they install over each other. They use a separate app ID, and a release must use its own private key.
 
+Publishing a GitHub release builds the app, signs it with the release key and attaches the APK. See [docs/releasing.md](docs/releasing.md).
+
 A second workflow, **Security**, runs on every push and every Monday. CodeQL reads the code and the workflows and reports to the repository's **Security** tab. OSV-Scanner fails the run when a library the app ships has a known vulnerability.
 
 Texts are in `app/src/main/res/values/strings.xml` (English), with translations in `values-fr`, `values-pt` and `values-es`. `lintDebug` fails when one is missing.
