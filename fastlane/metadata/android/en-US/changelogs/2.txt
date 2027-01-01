@@ -1,0 +1,4 @@
+- Export everyone's dates to a file your calendar can import, from Settings.
+- Select several gifts that aren't for anyone yet, then give them to people or delete them together.
+- Adding people from your contacts is now at the top of the page for adding a person.
+- Tap the cup on the timeline to leave a tip.
