@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.cjdcordeiro.lacinho"
         minSdk = 28
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.2.1"
+        versionCode = 4
+        versionName = "0.2.2"
         buildConfigField("String", "TIP_PAGE", "\"${providers.gradleProperty("tipPage").get()}\"")
     }
     signingConfigs {
