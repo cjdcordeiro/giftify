@@ -52,12 +52,14 @@ class App : Application() {
         scheduleReminders(this)
         Store.onChange = { refreshWidgets(this) }
         refreshWidgets(this)
+        refreshShortcuts(this)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         readCountry()
         refreshWidgets(this)
+        refreshShortcuts(this)
     }
 
     /** With a language chosen just for this app, the default locale is that language and has no region. */

@@ -19,7 +19,7 @@ import androidx.compose.runtime.setValue
 import java.io.Serializable
 
 class MainActivity : ComponentActivity() {
-    /** A screen asked for from outside: a shared link or a tapped reminder. */
+    /** A screen asked for from outside: a shared link, a tapped reminder or a shortcut on the app's icon. */
     private var requested by mutableStateOf<Route?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,6 +85,8 @@ class MainActivity : ComponentActivity() {
             shared = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty().take(MAX_URL + 1_000),
             sharedTitle = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty().take(MAX_TEXT),
         )
+        intent.action == ACTION_ADD_PERSON -> Route.PersonForm()
+        intent.action == ACTION_ADD_GIFT -> Route.GiftForm(key = "shortcut") // the same one when asked for twice
         else -> intent.getStringExtra(EXTRA_PERSON)?.let { Route.Person(it) }
     }
 }
@@ -125,7 +127,7 @@ fun LacinhoApp(requested: Route?, onRequestHandled: () -> Unit) {
 
     LaunchedEffect(requested) {
         if (requested != null) {
-            if (stack.last() != requested) open(requested)
+            stack = ArrayList(stack - requested + requested) // one that's already open comes to the front as it was left
             onRequestHandled()
         }
     }

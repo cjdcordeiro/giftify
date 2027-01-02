@@ -9,6 +9,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
@@ -236,6 +237,44 @@ class AppTest {
             ui.onNodeWithText("Birthday, turns", substring = true).assertExists()
         }
         assertEquals(listOf("Pottery class"), Store.data.giftsFor("ana").map { it.name })
+    }
+
+    @Test fun iconShortcutsOpenTheForms() {
+        val (person, gift) = app.getSystemService(ShortcutManager::class.java).dynamicShortcuts.sortedBy { it.rank }
+        assertEquals(listOf("Add a person", "Add a gift"), listOf(person, gift).map { it.shortLabel })
+        Store.update { withPerson(ana) }
+        launch(person.intent!!).use {
+            fun tapShortcut(intent: Intent) {
+                it.onActivity { a -> InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(a, intent) }
+                ui.waitForIdle()
+            }
+            type("Name", "Rui")
+            tapShortcut(gift.intent!!)
+            type("Gift name", "Pottery class")
+            tapShortcut(gift.intent!!)
+            ui.onNode(hasSetTextAction() and hasText("Pottery class")).assertExists()
+
+            // Switching between the two loses nothing.
+            tapShortcut(person.intent!!)
+            ui.onNode(hasSetTextAction() and hasText("Rui")).assertExists()
+            ui.onNodeWithContentDescription("Back").performClick()
+            tap("Save gift")
+            ui.onNodeWithText("Birthday, turns", substring = true).assertExists()
+
+            tapShortcut(gift.intent!!)
+            ui.onNode(hasSetTextAction() and hasText("Pottery class")).assertDoesNotExist()
+        }
+        assertEquals(listOf("Pottery class"), Store.data.giftsFor(null).map { it.name })
+    }
+
+    @Test @Config(qualifiers = "+pt-rPT") fun iconShortcutsSpeakThePhonesLanguage() {
+        val icons = app.getSystemService(ShortcutManager::class.java).dynamicShortcuts.sortedBy { it.rank }
+        assertEquals(listOf("Adicionar uma pessoa", "Adicionar uma prenda"), icons.map { it.shortLabel })
+        val bitmap = Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888)
+        listOf(R.drawable.shortcut_person, R.drawable.shortcut_gift).forEachIndexed { i, icon ->
+            app.getDrawable(icon)!!.apply { setBounds(i * 200, 0, i * 200 + 200, 200) }.draw(Canvas(bitmap))
+        }
+        File("build/reports/screenshots/shortcuts.png").apply { parentFile!!.mkdirs() }.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun oneGiftForTwoPeople() {
