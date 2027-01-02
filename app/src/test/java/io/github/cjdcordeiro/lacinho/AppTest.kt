@@ -778,7 +778,9 @@ class AppTest {
         launch().use {
             ui.onNodeWithContentDescription("Settings").performClick()
             it.screenshot("settings")
-            tap("Open backup settings")
+            ui.onNodeWithText("Lacinho ${BuildConfig.VERSION_NAME}").performScrollTo().assertIsDisplayed()
+            it.screenshot("settings-version")
+            ui.onNodeWithText("Open backup settings").performScrollTo().performClick()
             val opened = shadowOf(app).nextStartedActivity
             assertEquals("com.google.android.gms.backup.ACTION_BACKUP_SETTINGS", opened.action)
             assertEquals("com.google.android.gms", opened.`package`)

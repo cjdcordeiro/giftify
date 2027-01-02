@@ -159,6 +159,12 @@ fun SettingsScreen(back: () -> Unit) {
                 )
                 OutlinedButton({ openWeb(context, tipPage) }, Modifier.fillMaxWidth(), colors = buttonColors) { Text(stringResource(R.string.tip_open), Modifier.padding(vertical = 6.dp)) }
             }
+
+            Text(
+                "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
+                Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall,
+            )
         }
     }
 }

@@ -1,1 +1,2 @@
 - Press and hold the app's icon to add a person or a gift straight away. If you were halfway through another form, what you typed is kept.
+- Settings shows the app's version at the bottom.

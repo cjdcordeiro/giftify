@@ -68,6 +68,7 @@ private val typography = Typography(
     bodySmall = type(13, 18),
     labelLarge = type(15, 20, FontWeight.Bold),
     labelMedium = type(13, 16),
+    labelSmall = type(11, 14),
 )
 
 @Composable
